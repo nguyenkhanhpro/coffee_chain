@@ -1,0 +1,82 @@
+# ===== Bí mật và cấu hình cục bộ =====
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+application-local.yml
+application-local.properties
+
+# ===== Java / Maven / Gradle (backend) =====
+target/
+build/
+.gradle/
+out/
+*.class
+*.jar
+*.war
+!**/gradle/wrapper/gradle-wrapper.jar
+hs_err_pid*
+*.log
+logs/
+
+# ===== Node / TypeScript (miniapp-customer, miniapp-staff) =====
+node_modules/
+dist/
+.cache/
+.parcel-cache/
+.next/
+.vite/
+coverage/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.tsbuildinfo
+.zmp/
+
+# ===== Python (ai-service) =====
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+*.egg-info/
+
+# ===== Mô hình và dữ liệu huấn luyện lớn (ai-service) =====
+# Các file nặng nên để ngoài Git (hoặc dùng Git LFS / lưu trên Drive)
+ai-service/models/*
+!ai-service/models/.gitkeep
+ai-service/data/raw/
+ai-service/data/processed/
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.ckpt
+*.onnx
+
+# ===== IDE =====
+.idea/
+*.iml
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/launch.json
+.project
+.classpath
+.settings/
+
+# ===== Hệ điều hành =====
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===== Khác =====
+*.tmp
+*.bak
+*.swp
