@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: coffee-chain-backend
+  config:
+    import: optional:file:../.env[.properties]
+  datasource:
+    url: "jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/${POSTGRES_DB:coffee_chain}"
+    username: ${POSTGRES_USER:coffee}
+    password: ${POSTGRES_PASSWORD:coffee_dev_password}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  data:
+    redis:
+      host: localhost
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:redis_dev_password}
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
