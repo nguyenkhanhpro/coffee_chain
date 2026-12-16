@@ -1,29 +1,15 @@
-# Môi trường phát triển: PostgreSQL + Redis
-# Chạy:   docker compose up -d
-# Dừng:   docker compose down        (giữ dữ liệu)
-# Xóa dữ liệu: docker compose down -v
+# Môi trường phát triển
+#
+# Mặc định chỉ chạy Redis. PostgreSQL dùng bản cài trên máy (localhost:5432).
+#
+#   docker compose up -d                              # chạy Redis
+#   docker compose --profile docker-db up -d          # chạy thêm PostgreSQL trong Docker (cổng 5433)
+#   docker compose --profile docker-db down           # dừng tất cả (giữ dữ liệu)
+#   docker compose --profile docker-db down -v        # dừng và xóa toàn bộ dữ liệu
 
 name: coffee-chain
 
 services:
-  postgres:
-    image: postgres:16-alpine
-    container_name: coffee-postgres
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB:-coffee_chain}
-      POSTGRES_USER: ${POSTGRES_USER:-coffee}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-coffee_dev_password}
-    ports:
-      - "${POSTGRES_PORT:-5432}:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
   redis:
     image: redis:7-alpine
     container_name: coffee-redis
@@ -42,6 +28,27 @@ services:
       timeout: 5s
       retries: 5
 
+  # Tùy chọn: PostgreSQL trong Docker (chỉ chạy khi bật profile docker-db).
+  # Dùng cổng 5433 để không trùng với PostgreSQL cài trên máy (5432).
+  postgres:
+    profiles: ["docker-db"]
+    image: postgres:16-alpine
+    container_name: coffee-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-coffee_chain}
+      POSTGRES_USER: ${POSTGRES_USER:-coffee}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-coffee_dev_password}
+    ports:
+      - "${POSTGRES_DOCKER_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
 volumes:
-  postgres_data:
   redis_data:
+  postgres_data:
