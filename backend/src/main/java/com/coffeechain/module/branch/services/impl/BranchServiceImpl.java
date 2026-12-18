@@ -117,7 +117,7 @@ public class BranchServiceImpl implements BranchService {
             throw new BadRequestException("branch.search.radius.requires.coordinates");
         }
 
-        var spec = BranchSpecificationsRepository.matching(req.keyword(), req.openAt());
+        var spec = BranchSpecificationsRepository.matching(req.searchText(), req.openAt());
 
         // Co toa do: tinh khoang cach, loc ban kinh, sap gan nhat truoc, phan trang thu cong
         if (hasLat) {

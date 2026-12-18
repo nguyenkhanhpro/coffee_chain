@@ -6,6 +6,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.InvalidDataAccessApiUsageException;
+
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -19,7 +22,6 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.util.LinkedHashMap;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -47,6 +49,26 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return error(HttpStatus.BAD_REQUEST, localize(ex), null);
     }
 
+    // 409: trung du lieu / dang duoc su dung (vd xoa danh muc con san pham)
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ApiResponse<Void>> handleConflict(ConflictException ex) {
+        return error(HttpStatus.CONFLICT, localize(ex), null);
+    }
+
+    // Du phong khi hai yeu cau trung nhau cung luc va vuot qua buoc kiem tra o service (vd ten danh muc)
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiResponse<Void>> handleDataIntegrity(DataIntegrityViolationException ex) {
+        log.warn("Vi pham rang buoc du lieu: {}", ex.getMostSpecificCause().getMessage());
+        return error(HttpStatus.CONFLICT, message("error.conflict"), null);
+    }
+
+    // ?sort=truongkhongtontai tren cac API danh sach phan trang. Tuy noi sinh ra loi, Spring Data co the nem
+    // PropertyReferenceException hoac boc no trong InvalidDataAccessApiUsageException, nen bat ca hai.
+    @ExceptionHandler(InvalidDataAccessApiUsageException.class)
+    public ResponseEntity<ApiResponse<Void>> handleDataAccessUsage(InvalidDataAccessApiUsageException ex) {
+        return handleUnexpected(ex);
+    }
+
     @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
     public ResponseEntity<ApiResponse<Void>> handleForbidden() {
         return error(HttpStatus.FORBIDDEN, message("error.forbidden"), null);
@@ -54,6 +76,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleUnexpected(Exception ex) {
+        if (isInvalidSort(ex)) {
+            return error(HttpStatus.BAD_REQUEST, message("error.invalidSort"), null);
+        }
         log.error("Loi khong xu ly duoc", ex);
         return error(HttpStatus.INTERNAL_SERVER_ERROR, message("error.internal"), null);
     }
@@ -105,6 +130,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return messages.getMessage(key, args, key, LocaleContextHolder.getLocale());
     }
 
+    private static boolean isInvalidSort(Throwable ex) {
+        for (Throwable t = ex; t != null; t = (t.getCause() == t ? null : t.getCause())) {
+            if ("PropertyReferenceException".equals(t.getClass().getSimpleName())) {
+                return true;
+            }
+            String text = t.getMessage();
+            if (text != null && (text.contains("Unable to locate Attribute") || text.contains("No property"))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private String fieldErrorMessage(org.springframework.validation.FieldError error) {
         if ("typeMismatch".equals(error.getCode()) || error.isBindingFailure()) {
             if ("openTime".equals(error.getField()) || "closeTime".equals(error.getField())) {
@@ -122,6 +160,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     private String springErrorMessage(Exception ex) {
+        if (ex instanceof org.springframework.web.servlet.resource.NoResourceFoundException
+                || ex instanceof org.springframework.web.servlet.NoHandlerFoundException) {
+            return message("error.notFound");
+        }
+        if (ex instanceof org.springframework.web.multipart.MaxUploadSizeExceededException) {
+            return message("error.fileTooLarge");
+        }
         if (ex instanceof org.springframework.web.bind.MissingServletRequestParameterException e) {
             return message("error.missingParameter", e.getParameterName());
         }

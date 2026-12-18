@@ -2,8 +2,6 @@ package com.coffeechain.models.dto.requests.branches;
 
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -15,7 +13,7 @@ import java.time.LocalTime;
  * Thong bao loi nam trong messages*.properties (khoa dang {validation.xxx}).
  */
 public record BranchSearchRequest(
-        @Size(max = 100, message = "{validation.size}") String keyword,
+        @Size(max = 100, message = "{validation.size}") String searchText,
         LocalTime openAt,
 
         @DecimalMin(value = "-90", message = "{validation.decimalMin}") @DecimalMax(value = "90", message = "{validation.decimalMax}") Double lat,
