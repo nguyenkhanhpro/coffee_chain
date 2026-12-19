@@ -11,6 +11,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.web.PagedModel;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -40,18 +41,21 @@ public class CategoryController {
     }
 
     // TODO: chi CHU CHUOI khi them Spring Security
+    @PreAuthorize("hasRole('OWNER')")
     @PostMapping
     public ApiResponse<CategoryResponse> create(@Valid @RequestBody CategoryRequest request) {
         return responses.ok("category.created", categoryService.create(request));
     }
 
     // TODO: chi CHU CHUOI
+    @PreAuthorize("hasRole('OWNER')")
     @PutMapping("/{id}")
     public ApiResponse<CategoryResponse> update(@PathVariable Long id, @Valid @RequestBody CategoryRequest request) {
         return responses.ok("category.updated", categoryService.update(id, request));
     }
 
     // TODO: chi CHU CHUOI
+    @PreAuthorize("hasRole('OWNER')")
     @DeleteMapping("/{id}")
     public ApiResponse<Void> delete(@PathVariable Long id) {
         categoryService.delete(id);

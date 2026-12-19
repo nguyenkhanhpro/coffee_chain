@@ -11,6 +11,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.web.PagedModel;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -40,12 +41,14 @@ public class OptionGroupController {
     }
 
     // TODO: chi CHU CHUOI khi them Spring Security
+    @PreAuthorize("hasRole('OWNER')")
     @PostMapping
     public ApiResponse<OptionGroupResponse> create(@Valid @RequestBody OptionGroupRequest request) {
         return responses.ok("optionGroup.created", optionGroupService.create(request));
     }
 
     // TODO: chi CHU CHUOI
+    @PreAuthorize("hasRole('OWNER')")
     @PutMapping("/{id}")
     public ApiResponse<OptionGroupResponse> update(@PathVariable Long id,
                                                    @Valid @RequestBody OptionGroupRequest request) {
@@ -53,6 +56,7 @@ public class OptionGroupController {
     }
 
     // TODO: chi CHU CHUOI
+    @PreAuthorize("hasRole('OWNER')")
     @DeleteMapping("/{id}")
     public ApiResponse<Void> delete(@PathVariable Long id) {
         optionGroupService.delete(id);

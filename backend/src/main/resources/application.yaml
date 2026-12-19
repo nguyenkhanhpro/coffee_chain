@@ -45,3 +45,14 @@ app:
   upload:
     dir: ./uploads
     base-url: /uploads
+  jwt:
+    secret: ${JWT_SECRET:dev-only-secret-change-me-this-must-be-32-bytes-or-more}
+    ttl-minutes: 1440
+    zalo:
+      mock-enabled: false        # chỉ bật khi test bằng Postman, KHÔNG bật ở production
+    cors:
+      allowed-origins: "*"       # production: liệt kê origin của mini app và web admin
+    bootstrap:
+      owner-phone: ${OWNER_PHONE:}
+      owner-password: ${OWNER_PASSWORD:}
+      owner-name: Chủ chuỗi

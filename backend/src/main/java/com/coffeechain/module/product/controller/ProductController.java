@@ -15,6 +15,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -48,6 +49,7 @@ public class ProductController {
     }
 
     // C06 (TODO: chi CHU CHUOI khi them Spring Security)
+    @PreAuthorize("hasRole('OWNER')")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<ProductDetailResponse> create(
             @Valid @ModelAttribute ProductRequest request,
@@ -56,6 +58,7 @@ public class ProductController {
     }
 
     // C07 (TODO: chi CHU CHUOI)
+    @PreAuthorize("hasRole('OWNER')")
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<ProductDetailResponse> update(
             @PathVariable Long id,
@@ -66,6 +69,7 @@ public class ProductController {
     }
 
     // C08 (TODO: chi CHU CHUOI)
+    @PreAuthorize("hasRole('OWNER')")
     @DeleteMapping("/{id}")
     public ApiResponse<Void> delete(@PathVariable Long id) {
         productService.delete(id);

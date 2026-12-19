@@ -18,6 +18,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -62,6 +63,7 @@ public class BranchController {
     }
 
     // C02 (TODO: chi CHU CHUOI khi them Spring Security)
+    @PreAuthorize("hasRole('OWNER')")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<BranchResponse> create(
             @Valid @ModelAttribute BranchRequest request,
@@ -70,6 +72,7 @@ public class BranchController {
     }
 
     // C03 (TODO: chi CHU CHUOI)
+    @PreAuthorize("hasRole('OWNER')")
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<BranchResponse> update(
             @PathVariable Long id,
@@ -80,6 +83,7 @@ public class BranchController {
     }
 
     // C04 (TODO: chi CHU CHUOI). Tra 200 kem thong bao (khong con 204) de body van co khung response
+    @PreAuthorize("hasRole('OWNER')")
     @DeleteMapping("/{id}")
     public ApiResponse<Void> delete(@PathVariable Long id) {
         branchService.delete(id);
