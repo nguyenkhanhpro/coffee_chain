@@ -35,7 +35,8 @@ public class SecurityConfig {
 
     // Các tài nguyên chỉ OWNER được tạo, sửa, xóa
     private static final String[] OWNER_WRITE_PATHS = {
-            "/api/branches/**", "/api/products/**", "/api/categories/**", "/api/option-groups/**"
+            "/api/branches/**", "/api/products/**", "/api/categories/**", "/api/option-groups/**",
+            "/api/membership-tiers/**"
     };
 
     @Bean
@@ -51,7 +52,8 @@ public class SecurityConfig {
 
                         // Khách xem chi nhánh, thực đơn, danh mục không cần đăng nhập
                         .requestMatchers(HttpMethod.GET, "/api/branches/**", "/api/products/**",
-                                "/api/categories/**", "/api/option-groups/**").permitAll()
+                                "/api/categories/**", "/api/option-groups/**", "/api/membership-tiers/**").permitAll()
+
                         .requestMatchers(HttpMethod.POST, "/api/branches/search", "/api/products/search",
                                 "/api/categories/search", "/api/option-groups/search").permitAll()
 

@@ -17,7 +17,8 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     boolean existsByPhone(String phone);
     boolean existsByPhoneAndIdNot(String phone, Long id);
     boolean existsByRoleName(String roleName);
-
+    boolean existsByTierId(Long tierId);
     @EntityGraph(attributePaths = {"role", "tier"})
     Page<User> findAll(Specification<User> spec, Pageable pageable);
+
 }

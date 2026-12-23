@@ -15,7 +15,7 @@ import com.coffeechain.module.auth.client.ZaloClient;
 import com.coffeechain.module.auth.client.ZaloProfile;
 import com.coffeechain.module.auth.services.AuthService;
 import com.coffeechain.module.role.repositories.RoleRepository;
-import com.coffeechain.module.user.repositories.MembershipTierRepository;
+import com.coffeechain.module.membership.repositories.MembershipTierRepository;
 import com.coffeechain.module.user.repositories.UserRepository;
 import com.coffeechain.module.user.repositories.WalletRepository;
 import lombok.RequiredArgsConstructor;
