@@ -8,6 +8,7 @@ import com.coffeechain.models.dto.requests.user.UserSearchRequest;
 import com.coffeechain.models.dto.responses.ApiResponse;
 import com.coffeechain.models.dto.responses.user.UserResponse;
 import com.coffeechain.module.user.services.UserService;
+import com.coffeechain.security.ManagerOrAbove;
 import com.coffeechain.utils.ApiResponses;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -21,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/users")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('OWNER','MANAGER')")         // mặc định cho cả class, 2 endpoint /me ghi đè bên dưới
+@ManagerOrAbove                                       // mặc định cho cả class, 2 endpoint /me ghi đè bên dưới
 public class UserController {
 
     private final UserService userService;

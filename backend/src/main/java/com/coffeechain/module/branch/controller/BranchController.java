@@ -7,6 +7,7 @@ import com.coffeechain.models.dto.responses.branches.BranchNearbyResponse;
 import com.coffeechain.models.dto.responses.branches.BranchResponse;
 import com.coffeechain.models.dto.responses.branches.BranchSearchItemRespone;
 import com.coffeechain.module.branch.services.BranchService;
+import com.coffeechain.security.OwnerOnly;
 import com.coffeechain.utils.ApiResponses;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
@@ -18,7 +19,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.MediaType;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -48,7 +48,7 @@ public class BranchController {
         return responses.ok(branchService.nearby(lat, lng, limit));
     }
 
-    // Tim kiem co bo loc: filter + phan trang nam trong body
+    // Tìm kiếm có bộ lọc: filter nằm trong body, phân trang nằm trên query
     @PostMapping("/search")
     public ApiResponse<PagedModel<BranchSearchItemRespone>> search(
             @RequestBody @Valid BranchSearchRequest request,
@@ -62,8 +62,8 @@ public class BranchController {
         return responses.ok(branchService.get(id));
     }
 
-    // C02 (TODO: chi CHU CHUOI khi them Spring Security)
-    @PreAuthorize("hasRole('OWNER')")
+    // C02
+    @OwnerOnly
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<BranchResponse> create(
             @Valid @ModelAttribute BranchRequest request,
@@ -71,8 +71,8 @@ public class BranchController {
         return responses.ok("Thành công", branchService.create(request, image));
     }
 
-    // C03 (TODO: chi CHU CHUOI)
-    @PreAuthorize("hasRole('OWNER')")
+    // C03
+    @OwnerOnly
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<BranchResponse> update(
             @PathVariable Long id,
@@ -82,8 +82,8 @@ public class BranchController {
         return responses.ok("branch.updated", branchService.update(id, request, image, removeImage));
     }
 
-    // C04 (TODO: chi CHU CHUOI). Tra 200 kem thong bao (khong con 204) de body van co khung response
-    @PreAuthorize("hasRole('OWNER')")
+    // C04: trả 200 kèm thông báo (không còn 204) để body vẫn có khung response
+    @OwnerOnly
     @DeleteMapping("/{id}")
     public ApiResponse<Void> delete(@PathVariable Long id) {
         branchService.delete(id);

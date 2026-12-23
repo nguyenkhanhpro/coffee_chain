@@ -6,6 +6,7 @@ import com.coffeechain.models.dto.responses.ApiResponse;
 import com.coffeechain.models.dto.responses.product.ProductDetailResponse;
 import com.coffeechain.models.dto.responses.product.ProductResponse;
 import com.coffeechain.module.product.services.ProductService;
+import com.coffeechain.security.OwnerOnly;
 import com.coffeechain.utils.ApiResponses;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -15,7 +16,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.data.web.PagedModel;
 import org.springframework.http.MediaType;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -34,7 +34,7 @@ public class ProductController {
         return responses.ok(new PagedModel<>(productService.list(pageable)));
     }
 
-    // Tim kiem co bo loc: filter nam trong body, page/size nam tren query param
+    // Tìm kiếm có bộ lọc: filter nằm trong body, page/size nằm trên query param
     @PostMapping("/search")
     public ApiResponse<PagedModel<ProductResponse>> search(
             @RequestBody @Valid ProductSearchRequest request,
@@ -48,8 +48,8 @@ public class ProductController {
         return responses.ok(productService.get(id));
     }
 
-    // C06 (TODO: chi CHU CHUOI khi them Spring Security)
-    @PreAuthorize("hasRole('OWNER')")
+    // C06
+    @OwnerOnly
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<ProductDetailResponse> create(
             @Valid @ModelAttribute ProductRequest request,
@@ -57,8 +57,8 @@ public class ProductController {
         return responses.ok("product.created", productService.create(request, image));
     }
 
-    // C07 (TODO: chi CHU CHUOI)
-    @PreAuthorize("hasRole('OWNER')")
+    // C07
+    @OwnerOnly
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<ProductDetailResponse> update(
             @PathVariable Long id,
@@ -68,8 +68,8 @@ public class ProductController {
         return responses.ok("product.updated", productService.update(id, request, image, removeImage));
     }
 
-    // C08 (TODO: chi CHU CHUOI)
-    @PreAuthorize("hasRole('OWNER')")
+    // C08
+    @OwnerOnly
     @DeleteMapping("/{id}")
     public ApiResponse<Void> delete(@PathVariable Long id) {
         productService.delete(id);

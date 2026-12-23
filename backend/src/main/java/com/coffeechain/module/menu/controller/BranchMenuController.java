@@ -6,11 +6,11 @@ import com.coffeechain.models.dto.responses.ApiResponse;
 import com.coffeechain.models.dto.responses.menu.BranchMenuItemResponse;
 import com.coffeechain.models.dto.responses.menu.BranchMenuResponse;
 import com.coffeechain.module.menu.services.BranchMenuService;
+import com.coffeechain.security.StaffOrAbove;
 import com.coffeechain.utils.ApiResponses;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -36,8 +36,8 @@ public class BranchMenuController {
     }
 
     // B04: OWNER sửa mọi chi nhánh; MANAGER/STAFF chỉ sửa chi nhánh của mình
+    @StaffOrAbove
     @PutMapping("/products/{productId}")
-    @PreAuthorize("hasAnyRole('OWNER','MANAGER','STAFF')")
     public ApiResponse<BranchMenuItemResponse> updateItem(
             @PathVariable Long branchId,
             @PathVariable Long productId,
