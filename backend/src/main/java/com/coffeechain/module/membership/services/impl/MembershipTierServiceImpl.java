@@ -152,6 +152,7 @@ public class MembershipTierServiceImpl implements MembershipTierService {
 
     // Tổng chi tiêu = tổng (tạm tính - giảm voucher) của các đơn đã hoàn thành.
     // Khi làm module đơn hàng, chuyển truy vấn này sang OrderRepository.
+    @SuppressWarnings({"SqlResolve", "SqlNoDataSourceInspection"})
     private long totalSpending(Long userId) {
         Object r = em.createNativeQuery(
                         "SELECT COALESCE(SUM(subtotal - voucher_discount), 0) FROM orders "
@@ -159,7 +160,7 @@ public class MembershipTierServiceImpl implements MembershipTierService {
                 .setParameter("uid", userId).getSingleResult();
         return ((Number) r).longValue();
     }
-
+    @SuppressWarnings({"SqlResolve", "SqlNoDataSourceInspection"})
     private long countVouchersUsingTier(Long tierId) {
         Object r = em.createNativeQuery("SELECT COUNT(*) FROM vouchers WHERE min_tier_id = :id")
                 .setParameter("id", tierId).getSingleResult();
