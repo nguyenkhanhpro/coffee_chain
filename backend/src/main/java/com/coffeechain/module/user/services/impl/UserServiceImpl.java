@@ -10,6 +10,7 @@ import com.coffeechain.models.dto.requests.user.UpdateUserRequest;
 import com.coffeechain.models.dto.requests.user.UserSearchRequest;
 import com.coffeechain.models.dto.responses.user.UserResponse;
 import com.coffeechain.models.entity.User;
+import com.coffeechain.models.enums.RoleName;
 import com.coffeechain.module.branch.repositories.BranchRepository;
 import com.coffeechain.module.role.repositories.RoleRepository;
 import com.coffeechain.module.user.repositories.UserRepository;
@@ -30,9 +31,9 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
 
-    private static final String CUSTOMER = "CUSTOMER";
-    private static final String STAFF = "STAFF";
-    private static final String OWNER = "OWNER";
+    private static final String CUSTOMER = RoleName.CUSTOMER.name();
+    private static final String STAFF = RoleName.STAFF.name();
+    private static final String OWNER = RoleName.OWNER.name();
 
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
@@ -105,7 +106,9 @@ public class UserServiceImpl implements UserService {
         User user = new User();
         user.setPhone(phone);
         user.setFullName(r.fullName().trim());
-        user.setPasswordHash(passwordEncoder.encode(r.password()));
+        if (r.password() != null && !r.password().isBlank()) {
+            user.setPasswordHash(passwordEncoder.encode(r.password()));
+        }
         user.setRole(findRole(roleName));
         user.setBranchId(branchId);
         return UserResponse.from(userRepository.save(user));
@@ -141,7 +144,7 @@ public class UserServiceImpl implements UserService {
             target.setRole(findRole(roleName));
         }
         target.setBranchId(branchId);
-        if (r.password() != null) {
+        if (r.password() != null && !r.password().isBlank()) {
             target.setPasswordHash(passwordEncoder.encode(r.password()));
         }
         return UserResponse.from(userRepository.save(target));

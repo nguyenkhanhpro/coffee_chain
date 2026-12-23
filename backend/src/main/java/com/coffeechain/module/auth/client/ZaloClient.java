@@ -2,41 +2,62 @@ package com.coffeechain.module.auth.client;
 
 import com.coffeechain.exception.UnauthorizedException;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Value;   // KHÔNG phải io.lettuce
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
 
 @Component
 public class ZaloClient {
 
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    public record ZaloMe(Integer error, String message, String id, String name) {}
+    private static final String ME_URL = "https://graph.zalo.me/v2.0/me?fields=id,name";
+    private static final String PHONE_URL = "https://graph.zalo.me/v2.0/me/info";
 
-    private final RestClient rest = RestClient.builder().baseUrl("https://graph.zalo.me").build();
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record ZaloMe(String id, String name, Integer error) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record PhoneData(String number) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record PhoneResp(PhoneData data, Integer error) {}
 
     @Value("${app.zalo.mock-enabled:false}")
     private boolean mockEnabled;
 
-    public ZaloProfile me(String accessToken) {
-        // Chỉ để test Postman: accessToken = "mock:<zaloId>:<tên>"
+    @Value("${app.zalo.secret-key:}")
+    private String secretKey;
+
+    private final RestClient rest = RestClient.create();
+
+    public ZaloProfile me(String accessToken, String phoneCode) {
+        // Mock: mock:<id>:<tên>:<sđt>   ví dụ mock:z123:Nguyen Van A:0901234567
         if (mockEnabled && accessToken.startsWith("mock:")) {
-            String[] p = accessToken.split(":", 3);
-            if (p.length >= 2 && !p[1].isBlank()) {
-                return new ZaloProfile(p[1], p.length > 2 ? p[2] : "Khách thử");
-            }
+            String[] p = accessToken.split(":", 4);
+            if (p.length < 4) throw new UnauthorizedException("auth.zalo.invalid");
+            return new ZaloProfile(p[1], p[2], normalizePhone(p[3]));
         }
-        try {
-            ZaloMe me = rest.get().uri("/v2.0/me?fields=id,name")
-                    .header("access_token", accessToken)
-                    .retrieve().body(ZaloMe.class);
-            // Zalo trả HTTP 200 kèm {"error": -216, ...} khi token sai
-            if (me == null || (me.error() != null && me.error() != 0) || me.id() == null) {
-                throw new UnauthorizedException("auth.zalo.invalid");
-            }
-            return new ZaloProfile(me.id(), me.name());
-        } catch (RestClientException e) {
+
+        ZaloMe me = rest.get().uri(ME_URL)
+                .header("access_token", accessToken)
+                .retrieve().body(ZaloMe.class);
+        if (me == null || me.id() == null || (me.error() != null && me.error() != 0)) {
             throw new UnauthorizedException("auth.zalo.invalid");
         }
+
+        PhoneResp ph = rest.get().uri(PHONE_URL)
+                .header("access_token", accessToken)
+                .header("code", phoneCode)
+                .header("secret_key", secretKey)
+                .retrieve().body(PhoneResp.class);
+        if (ph == null || ph.data() == null || ph.data().number() == null) {
+            throw new UnauthorizedException("auth.zalo.invalid");
+        }
+        return new ZaloProfile(me.id(), me.name(), normalizePhone(ph.data().number()));
+    }
+
+    /** Zalo trả 84987654321, hệ thống lưu 0987654321 cho khớp với số của nhân viên. */
+    private static String normalizePhone(String raw) {
+        String d = raw.replaceAll("\\D", "");
+        return d.startsWith("84") ? "0" + d.substring(2) : d;
     }
 }

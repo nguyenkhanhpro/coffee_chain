@@ -19,15 +19,17 @@ import java.util.List;
 @RequiredArgsConstructor
 public class JwtAuthFilter extends OncePerRequestFilter {
 
+    private static final String BEARER_PREFIX = "Bearer ";
+
     private final JwtService jwtService;
     private final UserRepository userRepository;
 
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
             throws ServletException, IOException {
-        String header = req.getHeader(HttpHeaders.AUTHORIZATION);
-        if (header != null && header.startsWith("Bearer ")) {
-            jwtService.parseUserId(header.substring(7))
+        String token = extractToken(req.getHeader(HttpHeaders.AUTHORIZATION));
+        if (token != null) {
+            jwtService.parseUserId(token)
                     .flatMap(userRepository::findByIdAndActiveTrue)     // user bị khóa thì token vô hiệu ngay
                     .ifPresent(u -> {
                         var principal = new AuthPrincipal(u.getId(), u.getRole().getName(), u.getBranchId());
@@ -37,5 +39,17 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     });
         }
         chain.doFilter(req, res);
+    }
+
+    // Chấp nhận cả "Bearer <token>" lẫn "<token>" trần
+    private static String extractToken(String header) {
+        if (header == null || header.isBlank()) {
+            return null;
+        }
+        String value = header.trim();
+        if (value.regionMatches(true, 0, BEARER_PREFIX, 0, BEARER_PREFIX.length())) {
+            value = value.substring(BEARER_PREFIX.length()).trim();
+        }
+        return value.isEmpty() ? null : value;
     }
 }
