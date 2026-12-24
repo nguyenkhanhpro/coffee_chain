@@ -56,3 +56,5 @@ app:
   bootstrap:
     owner-phone: 0900000001
     owner-name: Chủ chuỗi
+  points:
+    vnd-per-point: 10000
