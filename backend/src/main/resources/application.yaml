@@ -58,3 +58,5 @@ app:
     owner-name: Chủ chuỗi
   points:
     vnd-per-point: 10000
+  order:
+    shipping-fee: 15000
