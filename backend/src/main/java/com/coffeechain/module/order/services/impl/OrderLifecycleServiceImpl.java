@@ -6,10 +6,8 @@ import com.coffeechain.models.dto.responses.order.OrderResponse;
 import com.coffeechain.models.entity.order.CustomerOrder;
 import com.coffeechain.models.entity.order.OrderStatusHistory;
 import com.coffeechain.models.entity.order.Payment;
-import com.coffeechain.models.enums.FulfillmentType;
-import com.coffeechain.models.enums.OrderStatus;
-import com.coffeechain.models.enums.PaymentOutcome;
-import com.coffeechain.models.enums.PaymentStatus;
+import com.coffeechain.models.enums.*;
+import com.coffeechain.module.audit.services.AuditService;
 import com.coffeechain.module.membership.services.MembershipTierService;
 import com.coffeechain.module.order.repositories.CustomerOrderRepository;
 import com.coffeechain.module.order.repositories.OrderStatusHistoryRepository;
@@ -57,6 +55,7 @@ public class OrderLifecycleServiceImpl implements OrderLifecycleService {
     private final PointService points;
     private final MembershipTierService tiers;
     private final PlatformTransactionManager txManager;
+    private final AuditService audit;
 
     // ---------- đổi trạng thái ----------
     @Override @Transactional
@@ -132,6 +131,7 @@ public class OrderLifecycleServiceImpl implements OrderLifecycleService {
         h.setToStatus(to);
         h.setChangedBy(actorId);       // null = hệ thống
         history.save(h);
+        audit.logAs(actorId, "ORDER", orderId, AuditAction.STATUS_CHANGE, from.name(), to.name());
     }
 
     // ---------- thanh toán ----------

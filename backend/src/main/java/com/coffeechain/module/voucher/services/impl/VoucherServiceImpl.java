@@ -10,16 +10,15 @@ import com.coffeechain.models.dto.requests.voucher.VoucherSearchRequest;
 import com.coffeechain.models.dto.responses.voucher.*;
 import com.coffeechain.models.entity.voucher.UserVoucher;
 import com.coffeechain.models.entity.voucher.Voucher;
-import com.coffeechain.models.enums.DiscountType;
-import com.coffeechain.models.enums.UserVoucherStatus;
-import com.coffeechain.models.enums.VoucherSource;
-import com.coffeechain.models.enums.VoucherState;
+import com.coffeechain.models.enums.*;
+import com.coffeechain.module.audit.services.AuditService;
 import com.coffeechain.module.membership.repositories.MembershipTierRepository;
 import com.coffeechain.module.point.services.PointService;
 import com.coffeechain.module.voucher.repositories.UserVoucherRepository;
 import com.coffeechain.module.voucher.repositories.VoucherRepository;
 import com.coffeechain.module.voucher.services.VoucherService;
 import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -31,9 +30,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.*;
 
-import jakarta.persistence.criteria.Join;
-import jakarta.persistence.criteria.Predicate;
-
 @Service
 @RequiredArgsConstructor
 public class VoucherServiceImpl implements VoucherService {
@@ -42,6 +38,7 @@ public class VoucherServiceImpl implements VoucherService {
     private final UserVoucherRepository userVouchers;
     private final MembershipTierRepository tiers;
     private final PointService points;
+    private final AuditService audit;
 
     // ---------- OWNER ----------
     @Override @Transactional
@@ -53,7 +50,9 @@ public class VoucherServiceImpl implements VoucherService {
         v.setUsedCount(0);
         v.setActive(r.active() == null || r.active());
         fill(v, r);
-        return toResponse(vouchers.save(v), Instant.now());
+        Voucher saved = vouchers.save(v);
+        audit.log("VOUCHER", saved.getId(), AuditAction.CREATE, null, snapshot(saved));
+        return toResponse(saved, Instant.now());
     }
 
     @Override @Transactional
@@ -61,13 +60,20 @@ public class VoucherServiceImpl implements VoucherService {
         Voucher v = find(id);
         if (!v.getCode().equalsIgnoreCase(r.code().trim())) throw new BadRequestException("voucher.code.immutable");
         if (r.maxUses() < v.getUsedCount()) throw new BadRequestException("voucher.maxUses.low", v.getUsedCount());
+        Map<String, Object> before = snapshot(v);
         fill(v, r);
         if (r.active() != null) v.setActive(r.active());
+        audit.log("VOUCHER", id, AuditAction.UPDATE, before, snapshot(v));
         return toResponse(v, Instant.now());
     }
 
     @Override @Transactional
-    public void delete(Long id) { find(id).setActive(false); }
+    public void delete(Long id) {
+        Voucher v = find(id);
+        Map<String, Object> before = snapshot(v);
+        v.setActive(false);
+        audit.log("VOUCHER", id, AuditAction.DELETE, before, snapshot(v));
+    }
 
     @Override @Transactional(readOnly = true)
     public VoucherResponse get(Long id) { return toResponse(find(id), Instant.now()); }
@@ -110,10 +116,14 @@ public class VoucherServiceImpl implements VoucherService {
             throw new BadRequestException("voucher.issue.users.invalid");
         if (v.getMaxUses() - v.getUsedCount() < ids.size())
             throw new ConflictException("voucher.stock.insufficient");
+        Map<String, Object> before = Map.of("usedCount", v.getUsedCount());
         ids.forEach(uid -> userVouchers.save(newUserVoucher(v, uid, VoucherSource.ADMIN)));
         v.setUsedCount(v.getUsedCount() + ids.size());
+        audit.log("VOUCHER", voucherId, AuditAction.UPDATE, before,
+                Map.of("usedCount", v.getUsedCount(), "issuedTo", ids));
         return new IssueResultResponse(ids.size(), v.getMaxUses() - v.getUsedCount());
     }
+
     //------ Chiến dịch ---------
     @Override @Transactional
     public IssueResultResponse issueForCampaign(Long voucherId, Long campaignId, Collection<Long> userIds) {
@@ -131,6 +141,7 @@ public class VoucherServiceImpl implements VoucherService {
         v.setUsedCount(v.getUsedCount() + ids.size());
         return new IssueResultResponse(ids.size(), v.getMaxUses() - v.getUsedCount());
     }
+
     // ---------- Khách ----------
     @Override @Transactional(readOnly = true)
     public List<RedeemableVoucherResponse> redeemable(Long userId) {
@@ -251,6 +262,22 @@ public class VoucherServiceImpl implements VoucherService {
     private void requireUsable(Voucher v, Instant now) {
         if (!v.getActive() || v.getStartAt().isAfter(now) || !v.getEndAt().isAfter(now))
             throw new BadRequestException("voucher.notUsable");
+    }
+
+    private Map<String, Object> snapshot(Voucher v) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("code", v.getCode());
+        m.put("discountType", v.getDiscountType().name());
+        m.put("discountValue", v.getDiscountValue());
+        m.put("minOrderValue", v.getMinOrderValue());
+        m.put("maxDiscount", v.getMaxDiscount());
+        m.put("minTierId", v.getMinTierId());
+        m.put("redeemPoints", v.getRedeemPoints());
+        m.put("maxUses", v.getMaxUses());
+        m.put("startAt", String.valueOf(v.getStartAt()));
+        m.put("endAt", String.valueOf(v.getEndAt()));
+        m.put("active", v.getActive());
+        return m;
     }
 
     private boolean tierOk(Voucher v, Long userTierId) {
