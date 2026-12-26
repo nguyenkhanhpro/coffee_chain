@@ -21,6 +21,8 @@ spring:
       host: localhost
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:redis_dev_password}
+      timeout: 1s
+      connect-timeout: 1s
   servlet:
     multipart:
       max-file-size: 5MB
@@ -70,3 +72,8 @@ app:
     base-km: 2
     per-km: 5000
     max-km: 15
+  recommendation:
+    cf-weight: 0.6
+    personal-weight: 0.4
+    similar-users: 50
+    bestseller-days: 90

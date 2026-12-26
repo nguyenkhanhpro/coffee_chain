@@ -9,6 +9,7 @@ import com.coffeechain.models.entity.order.Payment;
 import com.coffeechain.models.enums.*;
 import com.coffeechain.module.audit.services.AuditService;
 import com.coffeechain.module.membership.services.MembershipTierService;
+import com.coffeechain.module.order.realtime.OrderEvent;
 import com.coffeechain.module.order.repositories.CustomerOrderRepository;
 import com.coffeechain.module.order.repositories.OrderStatusHistoryRepository;
 import com.coffeechain.module.zaloOrder.repositories.PaymentRepository;
@@ -19,6 +20,7 @@ import com.coffeechain.module.voucher.services.VoucherService;
 import com.coffeechain.module.wallet.services.WalletService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -56,6 +58,7 @@ public class OrderLifecycleServiceImpl implements OrderLifecycleService {
     private final MembershipTierService tiers;
     private final PlatformTransactionManager txManager;
     private final AuditService audit;
+    private final ApplicationEventPublisher events;
 
     // ---------- đổi trạng thái ----------
     @Override @Transactional
@@ -107,7 +110,7 @@ public class OrderLifecycleServiceImpl implements OrderLifecycleService {
             case COMPLETED -> complete(o);
             default -> { }
         }
-        record(o.getId(), from, target, actorId);
+        record(o, from, target, actorId);
     }
 
     /** Trả voucher và hoàn tiền vào ví: phần ví đã trừ, cộng phần Zalo nếu đơn đã được thanh toán. */
@@ -124,14 +127,19 @@ public class OrderLifecycleServiceImpl implements OrderLifecycleService {
         tiers.recalculateTier(o.getUserId());
     }
 
-    private void record(Long orderId, OrderStatus from, OrderStatus to, Long actorId) {
+    private void record(CustomerOrder o, OrderStatus from, OrderStatus to, Long actorId) {
         OrderStatusHistory h = new OrderStatusHistory();
-        h.setOrderId(orderId);
+        h.setOrderId(o.getId());
         h.setFromStatus(from);
         h.setToStatus(to);
         h.setChangedBy(actorId);       // null = hệ thống
         history.save(h);
-        audit.logAs(actorId, "ORDER", orderId, AuditAction.STATUS_CHANGE, from.name(), to.name());
+        audit.logAs(actorId, "ORDER", o.getId(), AuditAction.STATUS_CHANGE, from.name(), to.name());
+
+        // Đơn chưa thanh toán bị hủy thì chi nhánh chưa từng thấy, không cần báo
+        if (!(from == OrderStatus.PENDING_PAYMENT && to == OrderStatus.CANCELLED)) {
+            events.publishEvent(new OrderEvent(o.getId(), o.getBranchId(), from.name(), to.name(), Instant.now()));
+        }
     }
 
     // ---------- thanh toán ----------
@@ -156,7 +164,7 @@ public class OrderLifecycleServiceImpl implements OrderLifecycleService {
         if (o.getStatus() == OrderStatus.PENDING_PAYMENT) {
             o.setStatus(OrderStatus.PLACED);
             o.setPaidAt(Instant.now());
-            record(o.getId(), OrderStatus.PENDING_PAYMENT, OrderStatus.PLACED, null);
+            record(o, OrderStatus.PENDING_PAYMENT, OrderStatus.PLACED, null);
             return PaymentOutcome.PAID;
         }
         // Đơn đã hủy hoặc đã được thanh toán trước đó: hoàn số tiền vừa nhận vào ví
