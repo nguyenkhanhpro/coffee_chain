@@ -92,7 +92,7 @@ public class WalletServiceImpl implements WalletService {
     public WalletTransactionResponse refund(Long userId, long amount, Long orderId) {
         requirePositive(amount);
         Wallet wallet = lockOrCreate(userId);
-        requireNoDuplicate(orderId, WalletTransactionType.REFUND);
+//        requireNoDuplicate(orderId, WalletTransactionType.REFUND);
         wallet.setBalance(Math.addExact(wallet.getBalance(), amount));
         return record(wallet, WalletTransactionType.REFUND, amount, orderId);
     }

@@ -16,4 +16,5 @@ public interface OrderService {
     Page<OrderSummaryResponse> mySearch(Long userId, MyOrderSearchRequest r, int page, int size);
     OrderResponse detail(Long orderId, Long branchScope);                 // branchScope = null: xem mọi chi nhánh
     Page<OrderSummaryResponse> search(StaffOrderSearchRequest r, Long branchScope, int page, int size);
+    OrderResponse view(Long orderId);
 }

@@ -49,8 +49,10 @@ app:
     secret: ${JWT_SECRET:dev-only-secret-change-me-this-must-be-32-bytes-or-more}
     ttl-minutes: 1440
   zalo:
-    mock-enabled: true            # chỉ bật khi dev và test bằng Postman, KHÔNG bật ở production
-    secret-key: ${ZALO_SECRET_KEY:}
+    mock-enabled: true
+    private-key: test-private-key      # production: PrivateKey của Checkout SDK
+    app-id: test-app-id                # production: App ID của Mini App
+    callback-allowed-ips: ""           # production: 118.102.2.29,49.213.78.2 (để trống = không kiểm IP)
   cors:
     allowed-origins: "*"          # production: liệt kê origin của mini app và web admin
   bootstrap:
@@ -60,3 +62,4 @@ app:
     vnd-per-point: 10000
   order:
     shipping-fee: 15000
+    payment-timeout-minutes: 15

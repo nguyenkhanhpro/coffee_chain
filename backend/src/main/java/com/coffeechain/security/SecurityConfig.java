@@ -73,7 +73,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, OWNER_WRITE_PATHS).hasRole(OWNER)
                         .requestMatchers(HttpMethod.PATCH, OWNER_WRITE_PATHS).hasRole(OWNER)
                         .requestMatchers(HttpMethod.DELETE, OWNER_WRITE_PATHS).hasRole(OWNER)
-
+                        .requestMatchers(HttpMethod.POST, "/api/payments/zalo/callback").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint(errorHandlers)

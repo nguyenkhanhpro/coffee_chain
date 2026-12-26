@@ -126,7 +126,7 @@ public class OrderServiceImpl implements OrderService {
 
         // wallet_transactions.order_id có khóa ngoại nên phải trừ ví SAU khi đơn đã có id.
         // Chỉnh dòng này theo chữ ký WalletService của bạn.
-        if (c.walletUsed() > 0) wallet.debit(customerId, o.getId(), c.walletUsed());
+        if (c.walletUsed() > 0) wallet.debit(customerId, c.walletUsed(), o.getId());
 
         return toResponse(o);
     }
@@ -195,6 +195,10 @@ public class OrderServiceImpl implements OrderService {
                 : !now.isBefore(b.openTime()) || now.isBefore(b.closeTime());   // mở qua nửa đêm
     }
 
+    @Override @Transactional(readOnly = true)
+    public OrderResponse view(Long orderId) {
+        return toResponse(orders.findById(orderId).orElseThrow(() -> new ResourceNotFoundException("order.notFound")));
+    }
     // ---------- đọc ----------
     @Override @Transactional(readOnly = true)
     public OrderResponse myDetail(Long userId, Long orderId) {

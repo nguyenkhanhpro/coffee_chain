@@ -2,10 +2,12 @@ package com.coffeechain.module.order.controller;
 
 import com.coffeechain.middleware.AuthPrincipal;
 import com.coffeechain.models.dto.requests.order.CreateOrderRequest;
+import com.coffeechain.models.dto.requests.order.OrderStatusRequest;
 import com.coffeechain.models.dto.requests.order.StaffOrderSearchRequest;
 import com.coffeechain.models.dto.responses.ApiResponse;
 import com.coffeechain.models.dto.responses.order.OrderResponse;
 import com.coffeechain.models.dto.responses.order.OrderSummaryResponse;
+import com.coffeechain.module.order.services.OrderLifecycleService;
 import com.coffeechain.module.order.services.OrderService;
 import com.coffeechain.security.StaffOrAbove;
 import com.coffeechain.utils.ApiResponses;
@@ -25,7 +27,7 @@ import org.springframework.web.bind.annotation.*;
 public class OrderController {
     private final OrderService service;
     private final ApiResponses responses;
-
+    private final OrderLifecycleService lifecycle;
     @PostMapping
     public ApiResponse<OrderResponse> create(@AuthenticationPrincipal AuthPrincipal actor,
                                              @Valid @RequestBody CreateOrderRequest r) {
@@ -50,5 +52,11 @@ public class OrderController {
         if (actor.isOwner()) return null;
         if (actor.branchId() == null) throw new AccessDeniedException("order.branch.forbidden");
         return actor.branchId();
+    }
+
+    @PostMapping("/{id}/status")
+    public ApiResponse<OrderResponse> changeStatus(@AuthenticationPrincipal AuthPrincipal actor, @PathVariable Long id,
+                                                   @Valid @RequestBody OrderStatusRequest r) {
+        return responses.ok("order.status.changed", lifecycle.changeStatus(id, r.status(), actor.id(), scope(actor)));
     }
 }
