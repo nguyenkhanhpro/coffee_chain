@@ -7,6 +7,7 @@ import com.coffeechain.models.dto.requests.voucher.VoucherSearchRequest;
 import com.coffeechain.models.dto.responses.voucher.*;
 import org.springframework.data.domain.Page;
 
+import java.util.Collection;
 import java.util.List;
 
 public interface VoucherService {
@@ -16,6 +17,7 @@ public interface VoucherService {
     VoucherResponse get(Long id);
     Page<VoucherResponse> search(VoucherSearchRequest r, int page, int size);
     IssueResultResponse issue(Long voucherId, IssueVoucherRequest r);
+    IssueResultResponse issueForCampaign(Long voucherId, Long campaignId, Collection<Long> userIds);
 
     List<RedeemableVoucherResponse> redeemable(Long userId);
     UserVoucherResponse redeem(Long userId, Long voucherId);

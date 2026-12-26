@@ -28,4 +28,14 @@ public class DevOrderTimeController {
         if (n == 0) throw new ResourceNotFoundException("order.notFound");
         return responses.ok(Map.of("orderId", id, "backdatedMinutes", minutes));
     }
+
+    @OwnerOnly
+    @PostMapping("/{id}/backdate-completion")
+    public ApiResponse<Map<String, Object>> backdateCompletion(@PathVariable Long id,
+                                                               @RequestParam(defaultValue = "40") int days) {
+        int n = jdbc.sql("UPDATE orders SET completed_at = completed_at - (:d * INTERVAL '1 day') WHERE id = :id AND completed_at IS NOT NULL")
+                .param("d", days).param("id", id).update();
+        if (n == 0) throw new ResourceNotFoundException("order.notFound");
+        return responses.ok(Map.of("orderId", id, "backdatedDays", days));
+    }
 }

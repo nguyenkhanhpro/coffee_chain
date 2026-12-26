@@ -29,10 +29,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
+
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Predicate;
 
@@ -116,7 +114,23 @@ public class VoucherServiceImpl implements VoucherService {
         v.setUsedCount(v.getUsedCount() + ids.size());
         return new IssueResultResponse(ids.size(), v.getMaxUses() - v.getUsedCount());
     }
-
+    //------ Chiến dịch ---------
+    @Override @Transactional
+    public IssueResultResponse issueForCampaign(Long voucherId, Long campaignId, Collection<Long> userIds) {
+        Voucher v = vouchers.findByIdForUpdate(voucherId)
+                .orElseThrow(() -> new ResourceNotFoundException("voucher.notFound"));
+        requireUsable(v, Instant.now());
+        Set<Long> ids = new LinkedHashSet<>(userIds);
+        if (v.getMaxUses() - v.getUsedCount() < ids.size())
+            throw new ConflictException("voucher.stock.insufficient");
+        ids.forEach(uid -> {
+            UserVoucher uv = newUserVoucher(v, uid, VoucherSource.CAMPAIGN);
+            uv.setCampaignId(campaignId);
+            userVouchers.save(uv);
+        });
+        v.setUsedCount(v.getUsedCount() + ids.size());
+        return new IssueResultResponse(ids.size(), v.getMaxUses() - v.getUsedCount());
+    }
     // ---------- Khách ----------
     @Override @Transactional(readOnly = true)
     public List<RedeemableVoucherResponse> redeemable(Long userId) {
