@@ -66,3 +66,7 @@ app:
   segmentation:
     lapse-days: 30    # quá số ngày này không mua: sắp rời bỏ
     churn-days: 90    # quá số ngày này: đã rời bỏ
+  shipping:
+    base-km: 2
+    per-km: 5000
+    max-km: 15

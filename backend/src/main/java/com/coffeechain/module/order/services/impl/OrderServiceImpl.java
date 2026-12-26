@@ -19,8 +19,8 @@ import com.coffeechain.module.order.repositories.OrderStatusHistoryRepository;
 import com.coffeechain.module.order.services.OrderService;
 import com.coffeechain.module.voucher.services.VoucherService;
 import com.coffeechain.module.wallet.services.WalletService;
+import com.coffeechain.utils.ShippingCalculator;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -48,9 +48,7 @@ public class OrderServiceImpl implements OrderService {
     private final OrderCatalogRepository catalog;
     private final VoucherService vouchers;
     private final WalletService wallet;
-
-    @Value("${app.order.shipping-fee:15000}")
-    private long shippingFee;
+    private final ShippingCalculator shippingCalc;
 
     private record LineDraft(Long productId, String productName, int quantity, long unitPrice,
                              String note, List<OrderCatalogRepository.OptionRow> options) {
@@ -146,7 +144,7 @@ public class OrderServiceImpl implements OrderService {
 
         List<LineDraft> drafts = price(branch.id(), r.items());
         long subtotal = drafts.stream().mapToLong(LineDraft::lineTotal).sum();
-        long shipping = r.fulfillmentType() == FulfillmentType.DELIVERY ? shippingFee : 0;
+        long shipping = r.fulfillmentType() == FulfillmentType.DELIVERY ? shippingCalc.fee(branch.id(), addressId) : 0;
 
         long discount = 0;
         if (r.userVoucherId() != null) {
