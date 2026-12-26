@@ -37,11 +37,14 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class OrderLifecycleServiceImpl implements OrderLifecycleService {
 
+    /** Thời gian khách được hủy, tính từ lúc thanh toán thành công. */
+    private static final Duration CANCEL_WINDOW = Duration.ofMinutes(3);
+
     private static final Map<OrderStatus, Set<OrderStatus>> NEXT = Map.of(
             OrderStatus.PENDING_PAYMENT, Set.of(OrderStatus.CANCELLED),
             OrderStatus.PLACED, Set.of(OrderStatus.CONFIRMED, OrderStatus.CANCELLED, OrderStatus.UNFULFILLABLE),
             OrderStatus.CONFIRMED, Set.of(OrderStatus.PREPARING, OrderStatus.CANCELLED, OrderStatus.UNFULFILLABLE),
-            OrderStatus.PREPARING, Set.of(OrderStatus.READY, OrderStatus.CANCELLED, OrderStatus.UNFULFILLABLE),
+            OrderStatus.PREPARING, Set.of(OrderStatus.READY, OrderStatus.UNFULFILLABLE),
             OrderStatus.READY, Set.of(OrderStatus.DELIVERING, OrderStatus.COMPLETED),
             OrderStatus.DELIVERING, Set.of(OrderStatus.COMPLETED));
 
@@ -61,6 +64,9 @@ public class OrderLifecycleServiceImpl implements OrderLifecycleService {
         CustomerOrder o = lock(orderId);
         if (branchScope != null && !branchScope.equals(o.getBranchId()))
             throw new AccessDeniedException("order.branch.forbidden");
+        // Hủy là quyền của khách; chi nhánh không làm được thì dùng UNFULFILLABLE.
+        if (target == OrderStatus.CANCELLED)
+            throw new ConflictException("order.status.invalid", o.getStatus(), target);
         transition(o, target, actorId);
         return orderService.view(orderId);
     }
@@ -69,10 +75,19 @@ public class OrderLifecycleServiceImpl implements OrderLifecycleService {
     public OrderResponse cancelMine(Long userId, Long orderId) {
         CustomerOrder o = lock(orderId);
         if (!o.getUserId().equals(userId)) throw new ResourceNotFoundException("order.notFound");
-        if (o.getStatus() != OrderStatus.PENDING_PAYMENT && o.getStatus() != OrderStatus.PLACED)
-            throw new ConflictException("order.cancel.notAllowed");
+        checkCancellable(o);
         transition(o, OrderStatus.CANCELLED, userId);
         return orderService.view(orderId);
+    }
+
+    /** Chưa thanh toán: hủy được. Đã thanh toán: chưa pha chế và còn trong 3 phút. */
+    private void checkCancellable(CustomerOrder o) {
+        OrderStatus status = o.getStatus();
+        if (status == OrderStatus.PENDING_PAYMENT) return;
+        if (status != OrderStatus.PLACED && status != OrderStatus.CONFIRMED)
+            throw new ConflictException("order.cancel.notAllowed");
+        if (o.getPaidAt() == null || Instant.now().isAfter(o.getPaidAt().plus(CANCEL_WINDOW)))
+            throw new ConflictException("order.cancel.expired");
     }
 
     private CustomerOrder lock(Long id) {
