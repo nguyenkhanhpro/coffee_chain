@@ -56,7 +56,8 @@ public class SecurityConfig {
 
                         .requestMatchers(HttpMethod.POST, "/api/branches/search", "/api/products/search",
                                 "/api/categories/search", "/api/option-groups/search").permitAll()
-
+                        // Mở quyền swagger
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         // Sửa món trong thực đơn chi nhánh: nhân viên trở lên
                         // (controller kiểm tra thêm đúng chi nhánh của mình)
                         .requestMatchers(HttpMethod.PUT, "/api/branches/*/products/*")
@@ -74,6 +75,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PATCH, OWNER_WRITE_PATHS).hasRole(OWNER)
                         .requestMatchers(HttpMethod.DELETE, OWNER_WRITE_PATHS).hasRole(OWNER)
                         .requestMatchers(HttpMethod.POST, "/api/payments/zalo/callback").permitAll()
+                        .requestMatchers("/error", "/actuator/health", "/uploads/**").permitAll()
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint(errorHandlers)

@@ -36,6 +36,7 @@ spring:
     locale-resolver: fixed
 server:
   port: 8080
+  forward-headers-strategy: framework
 
 management:
   endpoints:
@@ -77,3 +78,20 @@ app:
     personal-weight: 0.4
     similar-users: 50
     bestseller-days: 90
+  rate-limit:
+    enabled: true
+    window-seconds: 60
+    default-limit: 120
+    auth-limit: 10
+    exclude-prefixes: /swagger-ui,/v3/api-docs,/actuator,/api/dev,/api/payments
+
+springdoc:
+  api-docs:
+    enabled: true            # đặt false ở production
+  swagger-ui:
+    enabled: true            # đặt false ở production
+    path: /swagger-ui.html
+    persist-authorization: true
+    tags-sorter: alpha
+    operations-sorter: method
+  paths-to-exclude: /api/dev/**
