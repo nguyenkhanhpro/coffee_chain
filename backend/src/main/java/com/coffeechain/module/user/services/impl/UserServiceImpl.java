@@ -9,14 +9,16 @@ import com.coffeechain.models.dto.requests.user.UpdateProfileRequest;
 import com.coffeechain.models.dto.requests.user.UpdateUserRequest;
 import com.coffeechain.models.dto.requests.user.UserSearchRequest;
 import com.coffeechain.models.dto.responses.user.UserResponse;
+import com.coffeechain.models.entity.Role;
 import com.coffeechain.models.entity.User;
+import com.coffeechain.models.enums.AuditAction;
 import com.coffeechain.models.enums.RoleName;
+import com.coffeechain.module.audit.services.AuditService;
 import com.coffeechain.module.branch.repositories.BranchRepository;
 import com.coffeechain.module.role.repositories.RoleRepository;
 import com.coffeechain.module.user.repositories.UserRepository;
 import com.coffeechain.module.user.repositories.UserSpecifications;
 import com.coffeechain.module.user.services.UserService;
-import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -24,7 +26,10 @@ import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import com.coffeechain.models.entity.Role;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
 
 @Service
@@ -34,11 +39,13 @@ public class UserServiceImpl implements UserService {
     private static final String CUSTOMER = RoleName.CUSTOMER.name();
     private static final String STAFF = RoleName.STAFF.name();
     private static final String OWNER = RoleName.OWNER.name();
+    private static final String AUDIT_TYPE = "USER";
 
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final BranchRepository branchRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuditService audit;
 
     @Override
     @Transactional(readOnly = true)
@@ -111,7 +118,9 @@ public class UserServiceImpl implements UserService {
         }
         user.setRole(findRole(roleName));
         user.setBranchId(branchId);
-        return UserResponse.from(userRepository.save(user));
+        User saved = userRepository.save(user);
+        audit.log(AUDIT_TYPE, saved.getId(), AuditAction.CREATE, null, snapshot(saved));
+        return UserResponse.from(saved);
     }
 
     @Override
@@ -138,16 +147,26 @@ public class UserServiceImpl implements UserService {
         String phone = r.phone().trim();
         checkPhoneUnique(phone, id);
 
+        Map<String, Object> before = snapshot(target);
+        boolean phoneChanged = !phone.equals(target.getPhone());
+        boolean passwordChanged = r.password() != null && !r.password().isBlank();
+
         target.setPhone(phone);
         target.setFullName(r.fullName().trim());
         if (!roleName.equals(currentRole)) {
             target.setRole(findRole(roleName));
         }
         target.setBranchId(branchId);
-        if (r.password() != null && !r.password().isBlank()) {
+        if (passwordChanged) {
             target.setPasswordHash(passwordEncoder.encode(r.password()));
         }
-        return UserResponse.from(userRepository.save(target));
+        User saved = userRepository.save(target);
+
+        Map<String, Object> after = snapshot(saved);
+        after.put("phoneChanged", phoneChanged);
+        after.put("passwordChanged", passwordChanged);   // chỉ ghi cờ, không ghi mật khẩu hay hash
+        audit.log(AUDIT_TYPE, id, AuditAction.UPDATE, before, after);
+        return UserResponse.from(saved);
     }
 
     @Override
@@ -158,8 +177,10 @@ public class UserServiceImpl implements UserService {
         if (actor.id().equals(id)) {
             throw new BadRequestException("user.self.delete");   // luôn còn ít nhất một chủ chuỗi
         }
+        Map<String, Object> before = snapshot(target);
         target.setActive(false);
         userRepository.save(target);
+        audit.log(AUDIT_TYPE, id, AuditAction.DELETE, before, snapshot(target));
     }
 
     @Override
@@ -167,11 +188,30 @@ public class UserServiceImpl implements UserService {
     public UserResponse restore(AuthPrincipal actor, Long id) {
         User target = findAny(id);
         assertCanManage(actor, target);
+        Map<String, Object> before = snapshot(target);
         target.setActive(true);
-        return UserResponse.from(userRepository.save(target));
+        User saved = userRepository.save(target);
+        audit.log(AUDIT_TYPE, id, AuditAction.UPDATE, before, snapshot(saved));
+        return UserResponse.from(saved);
     }
 
     // ---- helpers ----
+
+    private Map<String, Object> snapshot(User u) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("fullName", u.getFullName());
+        m.put("phone", maskPhone(u.getPhone()));   // NF16: che bớt số điện thoại
+        m.put("role", u.getRole().getName());
+        m.put("branchId", u.getBranchId());
+        m.put("active", u.isActive());
+        return m;
+    }
+
+    private static String maskPhone(String phone) {
+        if (phone == null) return null;
+        if (phone.length() <= 6) return "***";
+        return phone.substring(0, 3) + "****" + phone.substring(phone.length() - 3);
+    }
 
     private User findAny(Long id) {
         return userRepository.findById(id)

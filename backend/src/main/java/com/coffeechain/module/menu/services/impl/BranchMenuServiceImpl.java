@@ -10,14 +10,16 @@ import com.coffeechain.models.entity.BranchProduct;
 import com.coffeechain.models.entity.BranchProductId;
 import com.coffeechain.models.entity.Category;
 import com.coffeechain.models.entity.Product;
+import com.coffeechain.models.enums.AuditAction;
+import com.coffeechain.module.audit.services.AuditService;
 import com.coffeechain.module.branch.repositories.BranchRepository;
 import com.coffeechain.module.menu.repositories.BranchProductRepository;
 import com.coffeechain.module.menu.services.BranchMenuService;
+import com.coffeechain.module.product.repositories.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.coffeechain.module.product.repositories.ProductRepository;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -30,9 +32,12 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class BranchMenuServiceImpl implements BranchMenuService {
 
+    private static final String AUDIT_TYPE = "BRANCH_PRODUCT";
+
     private final BranchRepository branchRepository;
     private final ProductRepository productRepository;
     private final BranchProductRepository branchProductRepository;
+    private final AuditService audit;
 
     @Override
     @Transactional(readOnly = true)
@@ -80,12 +85,32 @@ public class BranchMenuServiceImpl implements BranchMenuService {
             return created;
         });
 
+        // Chup truoc khi sua. Dong moi mang gia tri mac dinh (dang ban, con mon, gia goc)
+        Map<String, Object> before = snapshot(branchId, product, branchProduct);
+
         branchProduct.setAvailable(request.available());
         branchProduct.setSoldOut(request.soldOut());
         branchProduct.setPriceOverride(request.priceOverride());
         branchProductRepository.save(branchProduct);
 
+        Map<String, Object> after = snapshot(branchId, product, branchProduct);
+        if (!before.equals(after)) {
+            audit.log(AUDIT_TYPE, branchId + ":" + productId, AuditAction.UPDATE, before, after);
+        }
+
         return BranchMenuItemResponse.of(product, branchProduct);
+    }
+
+    private Map<String, Object> snapshot(Long branchId, Product product, BranchProduct branchProduct) {
+        BranchMenuItemResponse item = BranchMenuItemResponse.of(product, branchProduct);
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("branchId", branchId);
+        m.put("productId", item.productId());
+        m.put("available", item.available());
+        m.put("soldOut", item.soldOut());
+        m.put("priceOverride", item.priceOverride());
+        m.put("price", item.price());
+        return m;
     }
 
     private Branch findBranch(Long branchId) {

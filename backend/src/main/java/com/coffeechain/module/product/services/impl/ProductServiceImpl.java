@@ -9,6 +9,8 @@ import com.coffeechain.models.dto.responses.product.ProductResponse;
 import com.coffeechain.models.entity.Category;
 import com.coffeechain.models.entity.OptionGroup;
 import com.coffeechain.models.entity.Product;
+import com.coffeechain.models.enums.AuditAction;
+import com.coffeechain.module.audit.services.AuditService;
 import com.coffeechain.module.category.repositories.CategoryRepository;
 import com.coffeechain.module.option.repositories.OptionGroupRepository;
 import com.coffeechain.module.product.repositories.ProductRepository;
@@ -25,8 +27,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -35,11 +39,13 @@ import java.util.Set;
 public class ProductServiceImpl implements ProductService {
 
     private static final String IMAGE_FOLDER = "products";
+    private static final String AUDIT_TYPE = "PRODUCT";
 
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
     private final OptionGroupRepository optionGroupRepository;
     private final FileStorageService fileStorageService;
+    private final AuditService audit;
 
     @Override
     @Transactional(readOnly = true)
@@ -78,13 +84,16 @@ public class ProductServiceImpl implements ProductService {
             TransactionalFileCleanup.deleteOnRollback(fileStorageService, url);   // DB loi thi khong de file mo coi
             product.setImageUrl(url);
         }
-        return ProductDetailResponse.from(productRepository.save(product));
+        Product saved = productRepository.save(product);
+        audit.log(AUDIT_TYPE, saved.getId(), AuditAction.CREATE, null, snapshot(saved));
+        return ProductDetailResponse.from(saved);
     }
 
     @Override
     @Transactional
     public ProductDetailResponse update(Long id, ProductRequest request, MultipartFile image, boolean removeImage) {
         Product product = findActive(id);
+        Map<String, Object> before = snapshot(product);
         apply(product, request);
 
         String oldUrl = product.getImageUrl();
@@ -97,15 +106,31 @@ public class ProductServiceImpl implements ProductService {
             product.setImageUrl(null);
             TransactionalFileCleanup.deleteAfterCommit(fileStorageService, oldUrl);
         }
-        return ProductDetailResponse.from(productRepository.save(product));
+        Product saved = productRepository.save(product);
+        audit.log(AUDIT_TYPE, id, AuditAction.UPDATE, before, snapshot(saved));
+        return ProductDetailResponse.from(saved);
     }
 
     @Override
     @Transactional
     public void delete(Long id) {
         Product product = findActive(id);
+        Map<String, Object> before = snapshot(product);
         product.setActive(false);
         productRepository.save(product);
+        audit.log(AUDIT_TYPE, id, AuditAction.DELETE, before, snapshot(product));
+    }
+
+    private Map<String, Object> snapshot(Product p) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("categoryId", p.getCategory().getId());
+        m.put("name", p.getName());
+        m.put("description", p.getDescription());
+        m.put("basePrice", p.getBasePrice());
+        m.put("imageUrl", p.getImageUrl());
+        m.put("optionGroupIds", p.getOptionGroups().stream().map(OptionGroup::getId).sorted().toList());
+        m.put("active", p.isActive());
+        return m;
     }
 
     private Product findActive(Long id) {
