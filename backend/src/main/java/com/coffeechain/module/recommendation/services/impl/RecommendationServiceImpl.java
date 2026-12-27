@@ -1,5 +1,6 @@
 package com.coffeechain.module.recommendation.services.impl;
 
+import com.coffeechain.config.JsonCache;
 import com.coffeechain.exception.BadRequestException;
 import com.coffeechain.exception.ResourceNotFoundException;
 import com.coffeechain.models.dto.responses.recommendation.RecommendationResponse;
@@ -10,7 +11,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.type.TypeReference;
 
+import java.time.Duration;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.*;
@@ -23,7 +26,7 @@ import java.util.stream.Collectors;
 public class RecommendationServiceImpl implements RecommendationService {
     private static final ZoneId VN = ZoneId.of("Asia/Ho_Chi_Minh");
     private final RecommendationRepository repo;
-
+    private final JsonCache cache;
     @Value("${app.recommendation.cf-weight:0.6}")
     private double cfWeight;
     @Value("${app.recommendation.personal-weight:0.4}")
@@ -32,7 +35,8 @@ public class RecommendationServiceImpl implements RecommendationService {
     private int similarUsers;
     @Value("${app.recommendation.bestseller-days:90}")
     private int bestsellerDays;
-
+    @Value("${app.cache.recommendation-ttl-seconds:300}")
+    private long recTtl;
     // Không dùng @Transactional: mỗi truy vấn tự commit, nên bắt lỗi rồi chuyển sang fallback vẫn an toàn.
     @Override
     public RecommendationsResponse forYou(Long userId, Long branchId, int limit) {
@@ -40,7 +44,14 @@ public class RecommendationServiceImpl implements RecommendationService {
         requireBranch(branchId);
         List<RecommendationResponse> items = new ArrayList<>();
         try {
-            Map<Long, Long> mine = repo.personalCounts(userId);
+            ForYouRaw raw = cache.get("rec:foryou:v1:" + userId + ":" + similarUsers, Duration.ofSeconds(recTtl),
+                    new TypeReference<ForYouRaw>() {},
+                    () -> {
+                        Map<Long, Long> m = repo.personalCounts(userId);
+                        Map<Long, Double> c = m.isEmpty() ? Map.of() : repo.userBasedScores(userId, similarUsers);
+                        return new ForYouRaw(m, c);
+                    });
+            Map<Long, Long> mine = raw.mine();
             if (!mine.isEmpty()) {
                 Map<Long, Double> cf = repo.userBasedScores(userId, similarUsers);
                 double maxCf = cf.values().stream().mapToDouble(d -> d).max().orElse(1);
@@ -58,6 +69,8 @@ public class RecommendationServiceImpl implements RecommendationService {
         pad(items, n, branchId, Set.of());
         return new RecommendationsResponse(personalized ? "PERSONALIZED" : "BESTSELLER_FALLBACK", items);
     }
+    /** Điểm thô của một khách (chưa lọc món đang bán). */
+    public record ForYouRaw(Map<Long, Long> mine, Map<Long, Double> cf) {}
 
     @Override
     public RecommendationsResponse together(Long branchId, Collection<Long> productIds, int limit) {
@@ -68,7 +81,10 @@ public class RecommendationServiceImpl implements RecommendationService {
         Set<Long> cart = new LinkedHashSet<>(productIds);
         List<RecommendationResponse> items = new ArrayList<>();
         try {
-            rank(items, repo.coOccurrence(cart), branchId, n, id -> "BOUGHT_TOGETHER");
+            Map<Long, Double> scores = cache.get(
+                    "rec:together:v1:" + cart.stream().sorted().map(String::valueOf).collect(Collectors.joining(",")),
+                    Duration.ofSeconds(recTtl), new TypeReference<Map<Long, Double>>() {}, () -> repo.coOccurrence(cart));
+            rank(items, scores, branchId, n, id -> "BOUGHT_TOGETHER");
         } catch (RuntimeException e) {
             log.warn("Gợi ý thường mua cùng lỗi, chuyển sang món bán chạy", e);
             items.clear();

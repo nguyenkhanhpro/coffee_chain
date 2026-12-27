@@ -35,7 +35,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private int windowSeconds;
     @Value("${app.rate-limit.default-limit:120}")
     private int defaultLimit;
-    @Value("${app.rate-limit.auth-limit:10}")
+    @Value("${app.rate-limit.auth-limit:15}")
     private int authLimit;
     @Value("${app.rate-limit.exclude-prefixes:}")
     private String excludeRaw;

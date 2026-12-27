@@ -82,9 +82,12 @@ app:
     enabled: true
     window-seconds: 60
     default-limit: 120
-    auth-limit: 10
+    auth-limit: 100
     exclude-prefixes: /swagger-ui,/v3/api-docs,/actuator,/api/dev,/api/payments
-
+  cache:
+    enabled: true
+    recommendation-ttl-seconds: 300   # điểm gợi ý thô: 5 phút
+    stats-ttl-seconds: 60             # top món bán chạy: 1 phút
 springdoc:
   api-docs:
     enabled: true            # đặt false ở production

@@ -1,5 +1,6 @@
 package com.coffeechain.module.revenue.services.impl;
 
+import com.coffeechain.config.JsonCache;
 import com.coffeechain.exception.BadRequestException;
 import com.coffeechain.models.dto.responses.revenue.RevenueResponse;
 import com.coffeechain.models.dto.responses.revenue.TopProductResponse;
@@ -7,10 +8,13 @@ import com.coffeechain.models.dto.responses.revenue.VoucherEffectResponse;
 import com.coffeechain.module.revenue.repositories.StatsRepository;
 import com.coffeechain.module.revenue.services.StatsService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.type.TypeReference;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
@@ -23,6 +27,9 @@ import java.util.List;
 public class StatsServiceImpl implements StatsService {
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private final StatsRepository repo;
+    private final JsonCache cache;
+    @Value("${app.cache.stats-ttl-seconds:60}")
+    private long statsTtl;
 
     @Override @Transactional(readOnly = true)
     public RevenueResponse revenue(Long scope, Long branchId, LocalDate from, LocalDate to, String groupBy) {
@@ -48,7 +55,11 @@ public class StatsServiceImpl implements StatsService {
             case "REVENUE" -> true;
             default -> throw new BadRequestException("stats.sortBy.invalid");
         };
-        return repo.topProducts(r[0], r[1], effective(scope, branchId), byRevenue, Math.max(1, Math.min(limit, 50)));
+        Long b = effective(scope, branchId);
+        int lim = Math.max(1, Math.min(limit, 50));
+        String key = "stats:top:v1:%s:%s:%s:%d:%s".formatted(b == null ? "ALL" : b, from, to, lim, byRevenue);
+        return cache.get(key, Duration.ofSeconds(statsTtl), new TypeReference<List<TopProductResponse>>() {},
+                () -> repo.topProducts(r[0], r[1], b, byRevenue, lim));
     }
 
     @Override @Transactional(readOnly = true)
