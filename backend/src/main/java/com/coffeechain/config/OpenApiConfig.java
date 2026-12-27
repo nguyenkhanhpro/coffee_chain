@@ -19,7 +19,7 @@ public class OpenApiConfig {
                 .info(new Info()
                         .title("Coffee Chain API")
                         .version("1.0")
-                        .description("Backend chuỗi cà phê: đặt hàng, thanh toán Zalo Checkout, "
+                        .description(" Đóng gói backend chuỗi cà phê: đặt hàng, thanh toán Zalo Checkout, "
                                 + "ví hoàn tiền, voucher, loyalty, phân khúc và gợi ý. "
                                 + "Bấm Authorize và dán JWT (không cần gõ chữ Bearer)."))
                 .components(new Components().addSecuritySchemes(BEARER,
