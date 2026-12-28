@@ -1,11 +1,15 @@
-# Môi trường phát triển
+# Môi trường phát triển và demo
 #
 # Mặc định chỉ chạy Redis. PostgreSQL dùng bản cài trên máy (localhost:5432).
 #
 #   docker compose up -d                              # chạy Redis
 #   docker compose --profile docker-db up -d          # chạy thêm PostgreSQL trong Docker (cổng 5433)
-#   docker compose --profile docker-db down           # dừng tất cả (giữ dữ liệu)
-#   docker compose --profile docker-db down -v        # dừng và xóa toàn bộ dữ liệu
+#   docker compose --profile full up -d --build       # chạy TOÀN BỘ: Redis + PostgreSQL + backend + sao lưu hằng ngày
+#   docker compose --profile full down                # dừng tất cả (giữ dữ liệu)
+#   docker compose --profile full down -v             # dừng và xóa toàn bộ dữ liệu
+#
+# Profile "full" dùng PostgreSQL trong Docker, nên backend nối tới host "postgres" chứ không phải localhost.
+# Bản sao lưu nằm ở thư mục ./backups (xem thêm scripts/backup.* và scripts/restore.*).
 
 name: coffee-chain
 
@@ -28,10 +32,10 @@ services:
       timeout: 5s
       retries: 5
 
-  # Tùy chọn: PostgreSQL trong Docker (chỉ chạy khi bật profile docker-db).
+  # PostgreSQL trong Docker (chạy khi bật profile docker-db hoặc full).
   # Dùng cổng 5433 để không trùng với PostgreSQL cài trên máy (5432).
   postgres:
-    profiles: ["docker-db"]
+    profiles: ["docker-db", "full"]
     image: postgres:16-alpine
     container_name: coffee-postgres
     restart: unless-stopped
@@ -49,6 +53,62 @@ services:
       timeout: 5s
       retries: 5
 
+  # Backend Spring Boot (profile full). Cấu hình ghi đè bằng biến môi trường, không cần sửa application.yml.
+  backend:
+    profiles: ["full"]
+    build:
+      context: ./backend
+    container_name: coffee-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-coffee_chain}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-coffee}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-coffee_dev_password}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD:-redis_dev_password}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-this-must-be-32-bytes-or-more}
+      # Demo: true cho phép đăng nhập giả lập. PRODUCTION: đặt false và điền khóa Zalo thật.
+      APP_ZALO_MOCK_ENABLED: ${APP_ZALO_MOCK_ENABLED:-true}
+    ports:
+      - "8080:8080"
+    volumes:
+      - uploads_data:/app/uploads
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/localhost/8080' || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  # Sao lưu PostgreSQL mỗi ngày vào ./backups (profile full). Giữ BACKUP_KEEP_DAYS ngày gần nhất.
+  # Dùng cùng phiên bản postgres:16 với máy chủ CSDL nên pg_dump luôn tương thích.
+  backup:
+    profiles: ["full"]
+    image: postgres:16-alpine
+    container_name: coffee-backup
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-coffee}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-coffee_dev_password}
+      PGDATABASE: ${POSTGRES_DB:-coffee_chain}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+    volumes:
+      - ./backups:/backups
+      - ./scripts/backup.sh:/scripts/backup.sh:ro
+    command: >
+      sh -c 'while true; do sh /scripts/backup.sh /backups; sleep "$$BACKUP_INTERVAL_SECONDS"; done'
+
 volumes:
   redis_data:
   postgres_data:
+  uploads_data:

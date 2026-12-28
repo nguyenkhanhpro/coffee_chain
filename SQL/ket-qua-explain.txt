@@ -1,0 +1,441 @@
+### Q1 Doanh thu theo ngày, 30 ngày, tất cả chi nhánh
+                                                                    QUERY PLAN                                                                     
+---------------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate (actual time=7.066..7.533 rows=31.00 loops=1)
+   Group Key: (to_char(date_trunc('day'::text, (completed_at AT TIME ZONE 'Asia/Ho_Chi_Minh'::text)), 'YYYY-MM-DD'::text))
+   Buffers: shared hit=1129
+   ->  Sort (actual time=7.046..7.130 rows=4171.00 loops=1)
+         Sort Key: (to_char(date_trunc('day'::text, (completed_at AT TIME ZONE 'Asia/Ho_Chi_Minh'::text)), 'YYYY-MM-DD'::text))
+         Sort Method: quicksort  Memory: 421kB
+         Buffers: shared hit=1129
+         ->  Bitmap Heap Scan on orders o (actual time=0.848..4.678 rows=4171.00 loops=1)
+               Recheck Cond: ((completed_at >= (now() - '30 days'::interval)) AND (completed_at < now()) AND ((status)::text = 'COMPLETED'::text))
+               Heap Blocks: exact=1101
+               Buffers: shared hit=1126
+               ->  Bitmap Index Scan on idx_orders_completed (actual time=0.291..0.291 rows=4171.00 loops=1)
+                     Index Cond: ((completed_at >= (now() - '30 days'::interval)) AND (completed_at < now()))
+                     Index Searches: 1
+                     Buffers: shared hit=25
+ Planning:
+   Buffers: shared hit=41
+ Planning Time: 0.290 ms
+ Execution Time: 7.604 ms
+(19 rows)
+
+### Q2 Doanh thu theo tháng, 365 ngày, một chi nhánh
+                                                            QUERY PLAN                                                            
+----------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate (actual time=14.570..15.668 rows=13.00 loops=1)
+   Group Key: (to_char(date_trunc('month'::text, (completed_at AT TIME ZONE 'Asia/Ho_Chi_Minh'::text)), 'YYYY-MM-DD'::text))
+   Buffers: shared hit=1255
+   ->  Sort (actual time=14.548..14.747 rows=10121.00 loops=1)
+         Sort Key: (to_char(date_trunc('month'::text, (completed_at AT TIME ZONE 'Asia/Ho_Chi_Minh'::text)), 'YYYY-MM-DD'::text))
+         Sort Method: quicksort  Memory: 938kB
+         Buffers: shared hit=1255
+         ->  Bitmap Heap Scan on orders o (actual time=0.808..10.629 rows=10121.00 loops=1)
+               Recheck Cond: ((branch_id = 1) AND ((status)::text = 'COMPLETED'::text))
+               Filter: ((completed_at < now()) AND (completed_at >= (now() - '365 days'::interval)))
+               Heap Blocks: exact=1131
+               Buffers: shared hit=1255
+               ->  Bitmap Index Scan on idx_orders_branch_status_created (actual time=0.705..0.705 rows=10121.00 loops=1)
+                     Index Cond: ((branch_id = 1) AND ((status)::text = 'COMPLETED'::text))
+                     Index Searches: 1
+                     Buffers: shared hit=124
+ Planning:
+   Buffers: shared hit=6
+ Planning Time: 0.149 ms
+ Execution Time: 15.802 ms
+(20 rows)
+
+### Q3 Top món bán chạy, 365 ngày, tất cả chi nhánh
+                                                                                          QUERY PLAN                                                                                          
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=103.404..109.014 rows=10.00 loops=1)
+   Buffers: shared hit=3799
+   ->  Sort (actual time=103.403..109.012 rows=10.00 loops=1)
+         Sort Key: (sum(oi.quantity)) DESC, p.id
+         Sort Method: top-N heapsort  Memory: 25kB
+         Buffers: shared hit=3799
+         ->  Finalize GroupAggregate (actual time=103.352..109.003 rows=40.00 loops=1)
+               Group Key: p.id
+               Buffers: shared hit=3799
+               ->  Gather Merge (actual time=103.342..108.967 rows=80.00 loops=1)
+                     Workers Planned: 1
+                     Workers Launched: 1
+                     Buffers: shared hit=3799
+                     ->  Merge Join (actual time=89.625..89.638 rows=40.00 loops=2)
+                           Merge Cond: (oi.product_id = p.id)
+                           Buffers: shared hit=3799
+                           ->  Sort (actual time=89.164..89.168 rows=40.00 loops=2)
+                                 Sort Key: oi.product_id
+                                 Sort Method: quicksort  Memory: 29kB
+                                 Buffers: shared hit=3797
+                                 Worker 0:  Sort Method: quicksort  Memory: 29kB
+                                 ->  Partial HashAggregate (actual time=89.138..89.149 rows=40.00 loops=2)
+                                       Group Key: oi.product_id
+                                       Batches: 1  Memory Usage: 40kB
+                                       Buffers: shared hit=3793
+                                       Worker 0:  Batches: 1  Memory Usage: 40kB
+                                       ->  Hash Left Join (actual time=38.002..73.378 rows=54484.00 loops=2)
+                                             Hash Cond: (oi.id = opt.order_item_id)
+                                             Buffers: shared hit=3793
+                                             ->  Parallel Hash Join (actual time=10.179..33.004 rows=54484.00 loops=2)
+                                                   Hash Cond: (oi.order_id = o.id)
+                                                   Buffers: shared hit=3301
+                                                   ->  Parallel Seq Scan on order_items oi (actual time=0.036..8.956 rows=64285.50 loops=2)
+                                                         Buffers: shared hit=1072
+                                                   ->  Parallel Hash (actual time=10.012..10.012 rows=25406.50 loops=2)
+                                                         Buckets: 65536  Batches: 1  Memory Usage: 2528kB
+                                                         Buffers: shared hit=2229
+                                                         ->  Parallel Seq Scan on orders o (actual time=0.424..12.431 rows=50813.00 loops=1)
+                                                               Filter: (((status)::text = 'COMPLETED'::text) AND (completed_at < now()) AND (completed_at >= (now() - '365 days'::interval)))
+                                                               Rows Removed by Filter: 9187
+                                                               Buffers: shared hit=2229
+                                             ->  Hash (actual time=27.664..27.665 rows=38572.00 loops=2)
+                                                   Buckets: 65536  Batches: 1  Memory Usage: 2321kB
+                                                   Buffers: shared hit=492
+                                                   ->  Subquery Scan on opt (actual time=10.051..23.645 rows=38572.00 loops=2)
+                                                         Buffers: shared hit=492
+                                                         ->  HashAggregate (actual time=10.050..20.323 rows=38572.00 loops=2)
+                                                               Group Key: order_item_options.order_item_id
+                                                               Batches: 1  Memory Usage: 5393kB
+                                                               Buffers: shared hit=492
+                                                               Worker 0:  Batches: 1  Memory Usage: 5393kB
+                                                               ->  Seq Scan on order_item_options (actual time=0.174..1.869 rows=38572.00 loops=2)
+                                                                     Buffers: shared hit=492
+                           ->  Sort (actual time=0.458..0.458 rows=40.00 loops=2)
+                                 Sort Key: p.id
+                                 Sort Method: quicksort  Memory: 26kB
+                                 Buffers: shared hit=2
+                                 Worker 0:  Sort Method: quicksort  Memory: 26kB
+                                 ->  Seq Scan on products p (actual time=0.441..0.443 rows=40.00 loops=2)
+                                       Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=209
+ Planning Time: 4.582 ms
+ Execution Time: 110.094 ms
+(64 rows)
+
+### Q4 Hiệu quả voucher
+                                                                   QUERY PLAN                                                                   
+------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort (actual time=4.788..4.790 rows=17.00 loops=1)
+   Sort Key: (COALESCE(sum((o.subtotal - o.voucher_discount)), '0'::numeric)) DESC, v.id
+   Sort Method: quicksort  Memory: 26kB
+   Buffers: shared hit=158
+   ->  Finalize GroupAggregate (actual time=4.745..4.760 rows=17.00 loops=1)
+         Group Key: v.id
+         Buffers: shared hit=155
+         ->  Merge Join (actual time=4.739..4.744 rows=17.00 loops=1)
+               Merge Cond: (uv.voucher_id = v.id)
+               Buffers: shared hit=155
+               ->  Sort (actual time=4.713..4.714 rows=17.00 loops=1)
+                     Sort Key: uv.voucher_id
+                     Sort Method: quicksort  Memory: 26kB
+                     Buffers: shared hit=154
+                     ->  Partial HashAggregate (actual time=4.704..4.708 rows=17.00 loops=1)
+                           Group Key: uv.voucher_id
+                           Batches: 1  Memory Usage: 32kB
+                           Buffers: shared hit=154
+                           ->  Merge Left Join (actual time=0.024..3.609 rows=8000.00 loops=1)
+                                 Merge Cond: (uv.id = o.user_voucher_id)
+                                 Buffers: shared hit=154
+                                 ->  Index Scan using user_vouchers_pkey on user_vouchers uv (actual time=0.011..2.145 rows=8000.00 loops=1)
+                                       Filter: ((issued_at < now()) AND (issued_at >= (now() - '365 days'::interval)))
+                                       Index Searches: 1
+                                       Buffers: shared hit=98
+                                 ->  Index Scan using uq_orders_user_voucher_active on orders o (actual time=0.012..0.510 rows=2448.00 loops=1)
+                                       Filter: ((status)::text = 'COMPLETED'::text)
+                                       Index Searches: 1
+                                       Buffers: shared hit=56
+               ->  Sort (actual time=0.024..0.025 rows=17.00 loops=1)
+                     Sort Key: v.id
+                     Sort Method: quicksort  Memory: 25kB
+                     Buffers: shared hit=1
+                     ->  Seq Scan on vouchers v (actual time=0.017..0.019 rows=20.00 loops=1)
+                           Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=156
+ Planning Time: 3.136 ms
+ Execution Time: 4.838 ms
+(39 rows)
+
+### Q5 Phân khúc RFM (phần SELECT)
+                                                                                                                                                                        QUERY PLAN                                                                                                                                                                        
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Hash Join (actual time=26.283..27.594 rows=3000.00 loops=1)
+   Hash Cond: (CASE WHEN (rfm.recency > 90) THEN 'Khách đã rời bỏ'::text WHEN (rfm.recency > 30) THEN 'Khách sắp rời bỏ'::text WHEN (rfm.frequency <= 2) THEN 'Khách mới'::text WHEN ((rfm.frequency >= 3) AND ((percent_rank() OVER w1) >= '0.8'::double precision)) THEN 'Khách giá trị cao'::text ELSE 'Khách trung thành'::text END = (g.name)::text)
+   Buffers: shared hit=2282
+   ->  WindowAgg (actual time=26.242..26.933 rows=3000.00 loops=1)
+         Window: w1 AS (ORDER BY rfm.monetary ROWS UNBOUNDED PRECEDING)
+         Storage: Memory  Maximum Storage: 173kB
+         Buffers: shared hit=2281
+         ->  Sort (actual time=26.060..26.121 rows=3000.00 loops=1)
+               Sort Key: rfm.monetary
+               Sort Method: quicksort  Memory: 214kB
+               Buffers: shared hit=2281
+               ->  Subquery Scan on rfm (actual time=23.848..25.626 rows=3000.00 loops=1)
+                     Buffers: shared hit=2281
+                     ->  HashAggregate (actual time=23.847..25.462 rows=3000.00 loops=1)
+                           Group Key: o.user_id
+                           Batches: 1  Memory Usage: 593kB
+                           Buffers: shared hit=2281
+                           ->  Hash Join (actual time=1.528..16.368 rows=50815.00 loops=1)
+                                 Hash Cond: (o.user_id = u.id)
+                                 Buffers: shared hit=2281
+                                 ->  Seq Scan on orders o (actual time=0.411..7.250 rows=50815.00 loops=1)
+                                       Filter: ((status)::text = 'COMPLETED'::text)
+                                       Rows Removed by Filter: 9185
+                                       Buffers: shared hit=2229
+                                 ->  Hash (actual time=1.110..1.111 rows=3000.00 loops=1)
+                                       Buckets: 4096 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 150kB
+                                       Buffers: shared hit=52
+                                       ->  Nested Loop (actual time=0.075..0.850 rows=3000.00 loops=1)
+                                             Buffers: shared hit=52
+                                             ->  Seq Scan on roles r (actual time=0.014..0.015 rows=1.00 loops=1)
+                                                   Filter: ((name)::text = 'CUSTOMER'::text)
+                                                   Rows Removed by Filter: 3
+                                                   Buffers: shared hit=1
+                                             ->  Index Scan using idx_users_role on users u (actual time=0.059..0.714 rows=3000.00 loops=1)
+                                                   Index Cond: (role_id = r.id)
+                                                   Filter: active
+                                                   Index Searches: 1
+                                                   Buffers: shared hit=51
+   ->  Hash (actual time=0.032..0.032 rows=5.00 loops=1)
+         Buckets: 1024  Batches: 1  Memory Usage: 9kB
+         Buffers: shared hit=1
+         ->  Seq Scan on segment_groups g (actual time=0.026..0.027 rows=5.00 loops=1)
+               Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=192
+ Planning Time: 5.647 ms
+ Execution Time: 27.855 ms
+(47 rows)
+
+### Q6 Gợi ý Dành cho bạn: lọc cộng tác (khách mua nhiều nhất)
+                                                           QUERY PLAN                                                           
+--------------------------------------------------------------------------------------------------------------------------------
+ HashAggregate (actual time=153.328..153.345 rows=40.00 loops=1)
+   Group Key: b.product_id
+   Batches: 1  Memory Usage: 32kB
+   Buffers: shared hit=4546
+   CTE mine
+     ->  HashAggregate (actual time=12.939..12.945 rows=40.00 loops=1)
+           Group Key: oi.product_id
+           Batches: 1  Memory Usage: 32kB
+           Buffers: shared hit=1195
+           ->  Hash Join (actual time=0.324..12.824 rows=1170.00 loops=1)
+                 Hash Cond: (oi.order_id = o.id)
+                 Buffers: shared hit=1195
+                 ->  Seq Scan on order_items oi (actual time=0.018..4.966 rows=128571.00 loops=1)
+                       Buffers: shared hit=1072
+                 ->  Hash (actual time=0.301..0.302 rows=553.00 loops=1)
+                       Buckets: 1024  Batches: 1  Memory Usage: 30kB
+                       Buffers: shared hit=123
+                       ->  Bitmap Heap Scan on orders o (actual time=0.181..0.253 rows=553.00 loops=1)
+                             Recheck Cond: (user_id = 2)
+                             Filter: ((status)::text = 'COMPLETED'::text)
+                             Rows Removed by Filter: 108
+                             Heap Blocks: exact=116
+                             Buffers: shared hit=123
+                             ->  Bitmap Index Scan on idx_orders_user_created (actual time=0.044..0.044 rows=661.00 loops=1)
+                                   Index Cond: (user_id = 2)
+                                   Index Searches: 1
+                                   Buffers: shared hit=7
+   CTE bought
+     ->  HashAggregate (actual time=93.830..105.346 rows=55930.00 loops=1)
+           Group Key: o_1.user_id, oi_1.product_id
+           Batches: 1  Memory Usage: 3865kB
+           Buffers: shared hit=3348
+           ->  Hash Join (actual time=16.143..69.333 rows=107804.00 loops=1)
+                 Hash Cond: (o_1.user_id = u.id)
+                 Buffers: shared hit=3348
+                 ->  Hash Join (actual time=15.612..55.437 rows=107804.00 loops=1)
+                       Hash Cond: (oi_1.order_id = o_1.id)
+                       Buffers: shared hit=3301
+                       ->  Seq Scan on order_items oi_1 (actual time=0.010..5.800 rows=128571.00 loops=1)
+                             Buffers: shared hit=1072
+                       ->  Hash (actual time=15.157..15.158 rows=50262.00 loops=1)
+                             Buckets: 65536  Batches: 1  Memory Usage: 2869kB
+                             Buffers: shared hit=2229
+                             ->  Seq Scan on orders o_1 (actual time=0.542..10.133 rows=50262.00 loops=1)
+                                   Filter: ((user_id <> 2) AND ((status)::text = 'COMPLETED'::text))
+                                   Rows Removed by Filter: 9738
+                                   Buffers: shared hit=2229
+                 ->  Hash (actual time=0.512..0.513 rows=3001.00 loops=1)
+                       Buckets: 4096  Batches: 1  Memory Usage: 150kB
+                       Buffers: shared hit=47
+                       ->  Seq Scan on users u (actual time=0.019..0.292 rows=3001.00 loops=1)
+                             Filter: active
+                             Buffers: shared hit=47
+   ->  Hash Join (actual time=145.413..152.799 rows=1888.00 loops=1)
+         Hash Cond: (b.user_id = sim.user_id)
+         Buffers: shared hit=4546
+         ->  CTE Scan on bought b (actual time=93.833..97.131 rows=55930.00 loops=1)
+               Storage: Memory  Maximum Storage: 2697kB
+               Buffers: shared hit=3348
+         ->  Hash (actual time=51.546..51.551 rows=50.00 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 11kB
+               Buffers: shared hit=1198
+               ->  Subquery Scan on sim (actual time=51.515..51.533 rows=50.00 loops=1)
+                     Buffers: shared hit=1198
+                     ->  Limit (actual time=51.514..51.523 rows=50.00 loops=1)
+                           Buffers: shared hit=1198
+                           InitPlan expr_1
+                             ->  Aggregate (actual time=0.009..0.010 rows=1.00 loops=1)
+                                   ->  CTE Scan on mine (actual time=0.001..0.004 rows=40.00 loops=1)
+                                         Storage: Memory  Maximum Storage: 18kB
+                           ->  Sort (actual time=51.513..51.517 rows=50.00 loops=1)
+                                 Sort Key: ((others.common / sqrt((others.n * (InitPlan expr_1).col1)))) DESC, others.user_id
+                                 Sort Method: top-N heapsort  Memory: 28kB
+                                 Buffers: shared hit=1198
+                                 ->  Subquery Scan on others (actual time=50.095..51.053 rows=2999.00 loops=1)
+                                       Buffers: shared hit=1195
+                                       ->  HashAggregate (actual time=50.073..50.711 rows=2999.00 loops=1)
+                                             Group Key: b_1.user_id
+                                             Filter: ((count(m.product_id))::double precision > '0'::double precision)
+                                             Batches: 1  Memory Usage: 361kB
+                                             Buffers: shared hit=1195
+                                             ->  Hash Left Join (actual time=12.980..40.886 rows=55930.00 loops=1)
+                                                   Hash Cond: (b_1.product_id = m.product_id)
+                                                   Buffers: shared hit=1195
+                                                   ->  CTE Scan on bought b_1 (actual time=0.001..19.784 rows=55930.00 loops=1)
+                                                         Storage: Memory  Maximum Storage: 2697kB
+                                                   ->  Hash (actual time=12.972..12.973 rows=40.00 loops=1)
+                                                         Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                                                         Buffers: shared hit=1195
+                                                         ->  CTE Scan on mine m (actual time=12.944..12.955 rows=40.00 loops=1)
+                                                               Storage: Memory  Maximum Storage: 18kB
+                                                               Buffers: shared hit=1195
+ Planning:
+   Buffers: shared hit=56
+ Planning Time: 0.718 ms
+ Execution Time: 155.206 ms
+(96 rows)
+
+### Q7 Thường mua cùng: đồng xuất hiện trong giỏ {1,2}
+                                                    QUERY PLAN                                                     
+-------------------------------------------------------------------------------------------------------------------
+ HashAggregate (actual time=260.087..260.095 rows=38.00 loops=1)
+   Group Key: b2.product_id
+   Batches: 1  Memory Usage: 32kB
+   Buffers: shared hit=3301, temp read=664 written=332
+   CTE base
+     ->  HashAggregate (actual time=117.434..141.544 rows=104569.00 loops=1)
+           Group Key: oi.order_id, oi.product_id
+           Batches: 1  Memory Usage: 5401kB
+           Buffers: shared hit=3301
+           ->  Hash Join (actual time=24.325..77.178 rows=108974.00 loops=1)
+                 Hash Cond: (oi.order_id = o.id)
+                 Buffers: shared hit=3301
+                 ->  Seq Scan on order_items oi (actual time=0.025..7.288 rows=128571.00 loops=1)
+                       Buffers: shared hit=1072
+                 ->  Hash (actual time=24.099..24.100 rows=50815.00 loops=1)
+                       Buckets: 65536  Batches: 1  Memory Usage: 2497kB
+                       Buffers: shared hit=2229
+                       ->  Seq Scan on orders o (actual time=0.730..16.333 rows=50815.00 loops=1)
+                             Filter: ((status)::text = 'COMPLETED'::text)
+                             Rows Removed by Filter: 9185
+                             Buffers: shared hit=2229
+   CTE freq
+     ->  HashAggregate (actual time=182.076..182.080 rows=40.00 loops=1)
+           Group Key: base.product_id
+           Batches: 1  Memory Usage: 32kB
+           Buffers: shared hit=3301, temp written=331
+           ->  CTE Scan on base (actual time=117.438..166.445 rows=104569.00 loops=1)
+                 Storage: Disk  Maximum Storage: 4096kB
+                 Buffers: shared hit=3301, temp written=331
+   ->  Hash Join (actual time=260.004..260.068 rows=76.00 loops=1)
+         Hash Cond: (b2.product_id = fq.product_id)
+         Buffers: shared hit=3301, temp read=664 written=332
+         ->  Hash Join (actual time=77.893..77.939 rows=76.00 loops=1)
+               Hash Cond: (b1.product_id = fp.product_id)
+               Buffers: temp read=664 written=1
+               ->  Finalize HashAggregate (actual time=77.877..77.912 rows=76.00 loops=1)
+                     Group Key: b1.product_id, b2.product_id
+                     Batches: 1  Memory Usage: 289kB
+                     Buffers: temp read=664 written=1
+                     ->  Hash Join (actual time=41.705..74.083 rows=28651.00 loops=1)
+                           Hash Cond: (b2.order_id = b1.order_id)
+                           Join Filter: (b2.product_id <> b1.product_id)
+                           Buffers: temp read=664 written=1
+                           ->  Partial HashAggregate (actual time=29.187..45.485 rows=79859.00 loops=1)
+                                 Group Key: b2.product_id, b2.order_id
+                                 Batches: 1  Memory Usage: 5913kB
+                                 Buffers: temp read=332
+                                 ->  CTE Scan on base b2 (actual time=0.031..11.632 rows=79859.00 loops=1)
+                                       Filter: (product_id <> ALL ('{1,2}'::bigint[]))
+                                       Rows Removed by Filter: 24710
+                                       Storage: Disk  Maximum Storage: 4096kB
+                                       Buffers: temp read=332
+                           ->  Hash (actual time=12.503..12.503 rows=24710.00 loops=1)
+                                 Buckets: 32768 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 1415kB
+                                 Buffers: temp read=332 written=1
+                                 ->  CTE Scan on base b1 (actual time=0.026..10.148 rows=24710.00 loops=1)
+                                       Filter: (product_id = ANY ('{1,2}'::bigint[]))
+                                       Rows Removed by Filter: 79859
+                                       Storage: Disk  Maximum Storage: 4096kB
+                                       Buffers: temp read=332 written=1
+               ->  Hash (actual time=0.007..0.008 rows=40.00 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                     ->  CTE Scan on freq fp (actual time=0.001..0.004 rows=40.00 loops=1)
+                           Storage: Memory  Maximum Storage: 18kB
+         ->  Hash (actual time=182.101..182.101 rows=40.00 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 10kB
+               Buffers: shared hit=3301, temp written=331
+               ->  CTE Scan on freq fq (actual time=182.079..182.091 rows=40.00 loops=1)
+                     Storage: Memory  Maximum Storage: 18kB
+                     Buffers: shared hit=3301, temp written=331
+ Planning:
+   Buffers: shared hit=15
+ Planning Time: 0.669 ms
+ Execution Time: 269.337 ms
+(74 rows)
+
+### Q8 Nhân viên xem đơn của chi nhánh theo trạng thái (trang đầu)
+                                                        QUERY PLAN                                                        
+--------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.036..0.057 rows=20.00 loops=1)
+   Buffers: shared hit=23
+   ->  Index Scan Backward using idx_orders_branch_status_created on orders (actual time=0.036..0.055 rows=20.00 loops=1)
+         Index Cond: ((branch_id = 1) AND ((status)::text = 'PREPARING'::text))
+         Index Searches: 1
+         Buffers: shared hit=23
+ Planning:
+   Buffers: shared hit=27
+ Planning Time: 0.195 ms
+ Execution Time: 0.069 ms
+(10 rows)
+
+### Q9 Khách xem lịch sử đơn của mình (trang đầu)
+                                                   QUERY PLAN                                                    
+-----------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.009..0.022 rows=20.00 loops=1)
+   Buffers: shared hit=22
+   ->  Index Scan Backward using idx_orders_user_created on orders (actual time=0.009..0.021 rows=20.00 loops=1)
+         Index Cond: (user_id = 2)
+         Index Searches: 1
+         Buffers: shared hit=22
+ Planning:
+   Buffers: shared hit=1
+ Planning Time: 0.070 ms
+ Execution Time: 0.030 ms
+(10 rows)
+
+### Q10 Sổ audit theo thực thể
+                                                   QUERY PLAN                                                   
+----------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.022..0.022 rows=0.00 loops=1)
+   Buffers: shared hit=3
+   ->  Sort (actual time=0.022..0.022 rows=0.00 loops=1)
+         Sort Key: created_at DESC
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=3
+         ->  Seq Scan on audit_logs (actual time=0.009..0.009 rows=0.00 loops=1)
+               Filter: (((entity_type)::text = 'ORDER'::text) AND (created_at >= (now() - '7 days'::interval)))
+ Planning:
+   Buffers: shared hit=51
+ Planning Time: 1.853 ms
+ Execution Time: 0.037 ms
+(12 rows)
+

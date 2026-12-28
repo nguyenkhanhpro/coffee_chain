@@ -1,0 +1,19 @@
+:root{
+  --primary: #6E3216;
+  --primary-hover: #93481F;
+  --primary-light: #B8692F;
+  --pressed: #4F220D;
+  --gold: #F8B850;
+  --cream: #FFF1D6;
+  --text: #1F140C;
+  --text-phu: #6B625A;
+  --border: #E8E2D6;
+  --success: #2F6B2F;
+  --danger: #B3261E;
+  --surface: #FFFFFF;
+  --gradient-button: linear-gradient(135deg,#B8692F,#93481F 45%,#6E3216);
+  --gradient-header: linear-gradient(180deg,#8A4522 0,rgba(160,88,44,.96) 38px,rgba(185,116,64,.72) 68px,rgba(210,154,102,.42) 99px,rgba(235,201,160,.2) 137px,transparent 190px);
+  --font: "Be Vietnam Pro", sans-serif;
+  --radius-s: 10px; --radius-m: 18px; --radius-l: 24px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px;
+}

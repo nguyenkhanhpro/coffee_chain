@@ -1,0 +1,9 @@
+﻿Máy chủ: http://localhost:8080  chi nhánh=1
+
+Kết quả (trung vị): lần đầu = tính từ CSDL, đã cache = đọc từ Redis
+
+Top món bán chạy (365 ngày)                   10 lần | lần đầu     99.0 ms | đã cache    27.4 ms | nhanh gấp    3.6x
+Thường mua cùng (cặp món)                     20 lần | lần đầu    203.0 ms | đã cache    30.0 ms | nhanh gấp    6.8x
+Dành cho bạn (mỗi lần một khách)              20 lần | lần đầu    183.6 ms | đã cache   107.9 ms | nhanh gấp    1.7x
+
+Lưu ý: các lời gọi 'lần đầu' dùng khoá chưa từng gọi; nếu chạy lại script trong vòng TTL, một số khoá có thể đã có sẵn.
