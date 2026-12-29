@@ -1,0 +1,26 @@
+﻿=== ĐÁNH GIÁ GỢI Ý (offline) ===
+Đơn học: 11408   Đơn kiểm tra: 1664 (đơn cuối của 1664 khách có >= 2 đơn)
+
+--- Dành cho bạn: đoán các món trong đơn kế tiếp của khách ---
+bestseller = baseline | personal = chỉ lịch sử cá nhân | cf = chỉ khách giống nhau | hybrid = thuật toán đang chạy (0.6 CF + 0.4 cá nhân)
+      mode  k    hit  precision  recall   ndcg
+bestseller  5 0.4032     0.0907  0.2138 0.1614
+bestseller 10 0.6268     0.0868  0.4130 0.2390
+  personal  5 0.6382     0.1734  0.4091 0.3057
+  personal 10 0.8119     0.1368  0.6445 0.4000
+        cf  5 0.7254     0.2024  0.4899 0.3619
+        cf 10 0.9255     0.1712  0.8209 0.4965
+    hybrid  5 0.7224     0.2042  0.4912 0.3566
+    hybrid 10 0.9225     0.1714  0.8193 0.4889
+Hybrid hơn baseline về Hit@10: +0.296  (khoảng tin cậy 95%: +0.271 .. +0.320)
+
+--- Thường mua cùng: có 2958 tình huống (một món làm 'giỏ', đoán các món còn lại cùng đơn) ---
+      mode  k    hit  precision  recall   ndcg
+bestseller  5 0.3790     0.0825  0.2280 0.1682
+bestseller 10 0.6099     0.0787  0.4306 0.2447
+  together  5 0.6440     0.1698  0.4793 0.3297
+  together 10 0.8485     0.1317  0.7382 0.4308
+Together hơn baseline về Hit@10: +0.239  (khoảng tin cậy 95%: +0.219 .. +0.260)
+
+Chỉ số: hit = có ít nhất một món đúng trong top-K; precision/recall/ndcg tính trên top-K.
+Giới hạn: dữ liệu mô phỏng; baseline bán chạy dùng toàn bộ dữ liệu học (Java dùng 90 ngày và khung giờ).

@@ -7,6 +7,7 @@ import com.coffeechain.models.dto.responses.segment.SegmentOverviewResponse;
 import com.coffeechain.models.dto.responses.segment.SegmentRunResponse;
 import com.coffeechain.module.segment.repositories.SegmentRepository;
 import com.coffeechain.module.segment.services.SegmentService;
+import com.coffeechain.utils.AiServiceClient;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
@@ -14,6 +15,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.Optional;
 
@@ -26,7 +28,8 @@ public class SegmentServiceImpl implements SegmentService {
     private int lapseDays;
     @Value("${app.segmentation.churn-days:90}")
     private int churnDays;
-
+    private final AiServiceClient ai;
+    private final TransactionTemplate tx;
     @Override
     @Transactional(readOnly = true)
     public SegmentOverviewResponse overview(Long runId) {
@@ -35,9 +38,17 @@ public class SegmentServiceImpl implements SegmentService {
         return new SegmentOverviewResponse(run, repo.groupStats(id));
     }
 
-    @Override
-    @Transactional
+    @Override   // bỏ @Transactional khỏi run()
     public SegmentRunResponse run() {
+        Optional<AiServiceClient.SegmentRun> r = ai.runSegments();
+        if (r.isPresent()) {
+            var run = repo.run(r.get().runId()).orElseThrow();
+            return new SegmentRunResponse(run.id(), run.runAt(), r.get().customers());
+        }
+        return tx.execute(s -> runByRules());
+    }
+
+    private SegmentRunResponse runByRules() {
         long runId = repo.createRun();
         int n = repo.insertSegments(runId, lapseDays, churnDays);
         if (n == 0) throw new ConflictException("segment.run.noData");   // rollback: giữ lần chạy trước làm "mới nhất"

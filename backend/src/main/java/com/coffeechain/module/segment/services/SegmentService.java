@@ -10,5 +10,8 @@ public interface SegmentService {
 
     SegmentRunResponse run();
 
+
     Page<SegmentCustomerResponse> customers(Long groupId, Long runId, int page, int size);
+
+
 }

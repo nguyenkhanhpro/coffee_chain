@@ -4,7 +4,7 @@
 #
 #   docker compose up -d                              # chạy Redis
 #   docker compose --profile docker-db up -d          # chạy thêm PostgreSQL trong Docker (cổng 5433)
-#   docker compose --profile full up -d --build       # chạy TOÀN BỘ: Redis + PostgreSQL + backend + sao lưu hằng ngày
+#   docker compose --profile full up -d --build       # chạy TOÀN BỘ: Redis + PostgreSQL + backend + AI service + sao lưu hằng ngày
 #   docker compose --profile full down                # dừng tất cả (giữ dữ liệu)
 #   docker compose --profile full down -v             # dừng và xóa toàn bộ dữ liệu
 #
@@ -74,6 +74,10 @@ services:
       JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-this-must-be-32-bytes-or-more}
       # Demo: true cho phép đăng nhập giả lập. PRODUCTION: đặt false và điền khóa Zalo thật.
       APP_ZALO_MOCK_ENABLED: ${APP_ZALO_MOCK_ENABLED:-true}
+      # Phân khúc K-Means gọi sang ai-service; nếu ai-service lỗi, backend tự chuyển sang phân khúc theo quy tắc.
+      APP_AI_SERVICE_ENABLED: "true"
+      APP_AI_SERVICE_BASE_URL: http://ai-service:8000
+      APP_AI_SERVICE_KEY: ${AI_SERVICE_KEY:-}
     ports:
       - "8080:8080"
     volumes:
@@ -84,6 +88,26 @@ services:
       timeout: 5s
       retries: 10
       start_period: 60s
+
+  # Dịch vụ AI (profile full): phân khúc RFM + K-Means. Chỉ backend gọi tới, nên chỉ mở cổng trên localhost để kiểm tra.
+  ai-service:
+    profiles: ["full"]
+    build:
+      context: ./ai-service
+    container_name: coffee-ai
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: ${POSTGRES_USER:-coffee}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-coffee_dev_password}
+      DB_NAME: ${POSTGRES_DB:-coffee_chain}
+      AI_SERVICE_KEY: ${AI_SERVICE_KEY:-}
+    ports:
+      - "127.0.0.1:8000:8000"
 
   # Sao lưu PostgreSQL mỗi ngày vào ./backups (profile full). Giữ BACKUP_KEEP_DAYS ngày gần nhất.
   # Dùng cùng phiên bản postgres:16 với máy chủ CSDL nên pg_dump luôn tương thích.

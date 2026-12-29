@@ -88,6 +88,11 @@ app:
     enabled: true
     recommendation-ttl-seconds: 300   # điểm gợi ý thô: 5 phút
     stats-ttl-seconds: 60             # top món bán chạy: 1 phút
+  ai-service:
+    enabled: false          # bật true khi chạy uvicorn
+    base-url: http://localhost:8000
+    key: ""                 # trùng AI_SERVICE_KEY bên Python nếu có đặt
+    timeout-ms: 60000
 springdoc:
   api-docs:
     enabled: true            # đặt false ở production

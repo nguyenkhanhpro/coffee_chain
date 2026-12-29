@@ -1,0 +1,33 @@
+﻿=== PHÂN KHÚC KHÁCH HÀNG: RFM + K-MEANS ===
+Số khách: 3000   k = 5
+Silhouette = 0.3385   Davies-Bouldin = 0.8839
+
+--- Chọn k (silhouette cao hơn, Davies-Bouldin thấp hơn là tốt hơn) ---
+ k  silhouette  davies_bouldin   inertia
+ 2      0.3780          0.9583 5074.6640
+ 3      0.3582          0.9533 3526.1590
+ 4      0.3364          0.9157 2730.2795
+ 5      0.3385          0.8839 2236.3941
+ 6      0.3267          0.8614 1892.2840
+ 7      0.3199          0.9052 1673.0769
+ 8      0.3132          0.8853 1484.4544
+
+--- Hồ sơ từng nhóm ---
+                   customers  avg_recency  avg_frequency  avg_monetary
+group                                                                 
+Khách mới                831         14.1           10.3     1596149.2
+Khách trung thành        851         13.1           19.6     3096063.5
+Khách giá trị cao        268          9.0           49.9     7870149.3
+Khách sắp rời bỏ         611         46.0           14.2     2272013.1
+Khách đã rời bỏ          439         74.4            8.0     1221480.6
+
+--- Đối chiếu với quy tắc RFM ---
+Trùng nhóm: 47.5%   Adjusted Rand Index: 0.384
+(hàng = quy tắc, cột = K-Means)
+kmeans             Khách giá trị cao  Khách mới  Khách sắp rời bỏ  Khách trung thành  Khách đã rời bỏ
+quy_tac                                                                                              
+Khách giá trị cao                262          0                 0                274                0
+Khách sắp rời bỏ                   6         33               496                 28              313
+Khách trung thành                  0        798                98                549                7
+Khách đã rời bỏ                    0          0                17                  0              119
+Đã ghi vào DB: run_id = 1
