@@ -14,7 +14,7 @@ export function MerchantPage() {
 
   return (
     <div className="coffee-page min-h-screen pb-5">
-      <div className="bg-primary px-4 pt-6 pb-8 text-white rounded-b-[28px]">
+      <div className="coffee-gradient-header px-4 pt-6 pb-8 rounded-b-[28px]">
         <div className="flex items-center justify-between">
           <div>
             <div className="text-sm text-white/70">Tài khoản</div>

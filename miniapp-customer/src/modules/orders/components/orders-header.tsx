@@ -11,9 +11,9 @@ type Props = {
 export function OrdersHeader({ highlightOwner }: Props) {
   const owner = useOrderSessionOwner()
   return (
-    <div className="inset-top bg-background">
+    <div className="inset-top coffee-gradient-header">
       <div className="p-4">
-        <Text size="xLarge" className="font-bold text-primary">
+        <Text size="xLarge" className="font-bold text-white">
           Đơn hàng
         </Text>
         {owner && (

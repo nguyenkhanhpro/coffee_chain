@@ -2,7 +2,6 @@ import React from 'react'
 import { Button, Header, Page, Tabs, Text, useNavigate } from 'zmp-ui'
 
 import { PageContainer } from '@/components'
-import { MerchantTabs } from '@/modules/merchants/components'
 
 export default function VouchersPage() {
   const navigate = useNavigate()
@@ -30,7 +29,6 @@ export default function VouchersPage() {
           <div className="coffee-card mt-5 p-4 bg-[#FFF1D6] border-0"><Text size="small" className="text-text-secondary">Đổi điểm, bạn có</Text><div className="text-xl font-bold text-primary mt-1">320 điểm</div><div className="mt-3 flex items-center justify-between"><span>Voucher 10.000đ</span><Button size="small" variant="primary">100 điểm</Button></div><div className="mt-3 flex items-center justify-between"><span>Voucher 30.000đ</span><Button size="small" variant="primary">280 điểm</Button></div></div>
         </div>
       </PageContainer>
-      <MerchantTabs activeTab="info" />
     </Page>
   )
 }

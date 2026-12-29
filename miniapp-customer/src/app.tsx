@@ -4,6 +4,7 @@ import { Route } from 'react-router-dom'
 import { AnimationRoutes, App, SnackbarProvider, ZMPRouter } from 'zmp-ui'
 
 import { RootProvider } from './components'
+import { MerchantTabs } from './modules/merchants/components'
 import MerchantInfoPage from './pages/info'
 import MerchantRootPage from './pages/menu'
 import MerchantOrdersPage from './pages/orders'
@@ -37,6 +38,7 @@ const MyApp = () => {
                   <Route path="/vouchers" element={<VouchersPage />} />
                   <Route path="/address" element={<AddressPage />} />
                 </AnimationRoutes>
+                <MerchantTabs activeTab="menu" />
               </ZMPRouter>
             </RootProvider>
           </SnackbarProvider>

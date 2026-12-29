@@ -56,13 +56,13 @@ export function MerchantMenuPage() {
 
   return (
     <div className="coffee-page">
-      <div className="px-4 pt-4 pb-3 bg-background">
+      <div className="coffee-gradient-header px-4 pt-4 pb-5">
         <div className="flex items-center justify-between">
           <div>
-            <div className="text-xs text-text-secondary">Xin chào, bạn ơi</div>
-            <div className="text-2xl font-bold text-primary mt-1">Cà phê</div>
+            <div className="text-xs text-white/75">Xin chào, bạn ơi</div>
+            <div className="text-2xl font-bold mt-1">Cà phê</div>
           </div>
-          <div className="w-10 h-10 rounded-full bg-[#FFF1D6] flex items-center justify-center text-primary">
+          <div className="w-10 h-10 rounded-full bg-white/90 flex items-center justify-center text-primary">
             <Icon icon="zi-notif-ring" size={22} />
           </div>
         </div>

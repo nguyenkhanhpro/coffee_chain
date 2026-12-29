@@ -1,15 +1,17 @@
 import React from 'react'
-import { Button, Header, Icon, Page, useNavigate } from 'zmp-ui'
+import { Button, Icon, Page, useNavigate } from 'zmp-ui'
 
 import { PageContainer } from '@/components'
-import { MerchantTabs } from '@/modules/merchants/components'
 
 export default function AddressPage() {
   const navigate = useNavigate()
   return (
     <Page className="coffee-page">
       <PageContainer withBottomNav>
-        <Header title="Địa chỉ giao" onBackClick={() => navigate('/info')} />
+        <div className="coffee-gradient-header px-4 pt-4 pb-7 flex items-center justify-between">
+          <div className="flex items-center gap-3"><div className="w-9 h-9 rounded-full bg-white text-primary flex items-center justify-center font-bold">☕</div><div className="font-bold text-lg">Địa chỉ giao</div></div>
+          <div className="flex items-center gap-2"><button className="w-9 h-9 rounded-full bg-white text-primary font-bold" onClick={() => navigate('/info')}>•••</button><button className="w-9 h-9 rounded-full bg-white text-primary text-xl" onClick={() => navigate('/info')}>×</button></div>
+        </div>
         <div className="px-4 py-4">
           <div className="coffee-section-title mb-3">Địa chỉ đã lưu</div>
           {[
@@ -25,7 +27,6 @@ export default function AddressPage() {
           <Button fullWidth variant="secondary" icon={<Icon icon="zi-plus" />}>Thêm địa chỉ</Button>
         </div>
       </PageContainer>
-      <MerchantTabs activeTab="info" />
     </Page>
   )
 }

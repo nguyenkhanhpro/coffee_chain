@@ -1,4 +1,5 @@
-import React, { useState } from 'react'
+import React, { useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
 import { BottomNavigation, useNavigate } from 'zmp-ui'
 
 import { Badge } from '@/components'
@@ -17,10 +18,16 @@ export function MerchantTabs({ activeTab }: { activeTab: MenuType }) {
   const enableOrder = useMerchantEnableOrder()
   const total = useTotalCartItems()
 
-  const [tab, setTab] = useState(activeTab)
+  const location = useLocation()
+  const tab: MenuType = location.pathname === '/info' ? 'info' : location.pathname === '/orders' ? 'orders' : activeTab
+
+  useEffect(() => {
+    const page = document.querySelector('.zaui-page') as HTMLElement | null
+    page?.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+  }, [location.pathname])
 
   function handleTabChange(tab: string) {
-    setTab(tab as MenuType)
     let url = Routes.merchant.page()
     switch (tab) {
       case 'orders':

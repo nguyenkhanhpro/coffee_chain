@@ -2,7 +2,7 @@ import React from 'react'
 import { Page } from 'zmp-ui'
 
 import { PageContainer } from '@/components'
-import { MerchantLayout, MerchantMenuPage, MerchantTabs } from '@/modules/merchants/components'
+import { MerchantLayout, MerchantMenuPage } from '@/modules/merchants/components'
 
 export default function MerchantRootPage() {
   return (
@@ -12,7 +12,6 @@ export default function MerchantRootPage() {
           <MerchantMenuPage />
         </PageContainer>
       </Page>
-      <MerchantTabs activeTab="menu" />
     </MerchantLayout>
   )
 }

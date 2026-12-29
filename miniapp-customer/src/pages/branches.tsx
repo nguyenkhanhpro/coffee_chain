@@ -2,7 +2,6 @@ import React from 'react'
 import { Header, Icon, Page, useNavigate } from 'zmp-ui'
 
 import { PageContainer } from '@/components'
-import { MerchantTabs } from '@/modules/merchants/components'
 
 const branches = [
   ['Tây Hồ', 'Đang mở cửa', '0,8 km', '72 Xuân Diệu, Tây Hồ'],
@@ -31,7 +30,6 @@ export default function BranchesPage() {
           </div>
         </div>
       </PageContainer>
-      <MerchantTabs activeTab="menu" />
     </Page>
   )
 }
