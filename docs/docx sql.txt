@@ -1,0 +1,4 @@
+# Xóa schema khi chưa có dữ liệu thật, nếu có phải tạo tiếp các version khác
+DROP SCHEMA public CASCADE;
+CREATE SCHEMA public AUTHORIZATION coffee;
+GRANT ALL ON SCHEMA public TO coffee;

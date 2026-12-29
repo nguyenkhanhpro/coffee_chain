@@ -1,0 +1,341 @@
+// =====================================================================
+// Database schema: Coffee chain ordering and CRM system (Zalo Mini App)
+// Paste this whole file into https://dbdiagram.io to draw the diagram.
+// Conventions: money in VND (decimal(14,0)), snake_case, plural table names.
+// CHECK constraints are not expressible in DBML, see the end of the file.
+// =====================================================================
+
+// ---------------------------------------------------------------------
+// GROUP 1: USERS, ORGANIZATION, WALLET, POINTS
+// ---------------------------------------------------------------------
+
+Table roles {
+  role_id int [pk, increment]
+  name varchar(30) [not null, unique, note: 'CUSTOMER, STAFF, BRANCH_MANAGER, OWNER']
+  Note: 'Vai trò'
+}
+
+Table branches {
+  branch_id int [pk, increment]
+  name varchar(100) [not null]
+  address varchar(255) [not null]
+  longitude decimal(9,6)
+  latitude decimal(9,6)
+  phone varchar(20)
+  open_time time
+  close_time time
+  status varchar(20) [not null, default: 'ACTIVE', note: 'ACTIVE, INACTIVE']
+  Note: 'Chi nhánh'
+}
+
+Table membership_tiers {
+  tier_id int [pk, increment]
+  name varchar(50) [not null, unique]
+  spending_threshold decimal(14,0) [not null, note: 'minimum total spending in the tier evaluation period']
+  point_multiplier decimal(4,2) [not null, default: 1.00]
+  benefits text
+  Note: 'Hạng thành viên'
+}
+
+Table users {
+  user_id bigint [pk, increment]
+  zalo_id varchar(64) [not null, unique]
+  full_name varchar(100)
+  phone varchar(20)
+  avatar_url varchar(255)
+  role_id int [not null, ref: > roles.role_id]
+  branch_id int [ref: > branches.branch_id, note: 'only for staff and branch managers']
+  tier_id int [ref: > membership_tiers.tier_id, note: 'only for customers']
+  status varchar(20) [not null, default: 'ACTIVE', note: 'ACTIVE, INACTIVE']
+  created_at timestamp [not null, default: `now()`]
+  Note: 'Người dùng'
+}
+
+Table delivery_addresses {
+  address_id bigint [pk, increment]
+  user_id bigint [not null, ref: > users.user_id]
+  recipient_name varchar(100) [not null]
+  phone varchar(20) [not null]
+  address_line varchar(255) [not null]
+  longitude decimal(9,6)
+  latitude decimal(9,6)
+  is_default boolean [not null, default: false]
+  Note: 'Địa chỉ giao'
+}
+
+Table wallets {
+  wallet_id bigint [pk, increment]
+  user_id bigint [not null, unique, ref: - users.user_id]
+  balance decimal(14,0) [not null, default: 0, note: 'must be >= 0']
+  Note: 'Ví'
+}
+
+Table wallet_transactions {
+  wallet_txn_id bigint [pk, increment]
+  wallet_id bigint [not null, ref: > wallets.wallet_id]
+  order_id bigint [ref: > orders.order_id]
+  type varchar(20) [not null, note: 'REFUND, PAYMENT']
+  amount decimal(14,0) [not null]
+  balance_after decimal(14,0) [not null]
+  created_at timestamp [not null, default: `now()`]
+
+  indexes {
+    wallet_id
+  }
+  Note: 'Giao dịch ví'
+}
+
+Table point_transactions {
+  point_txn_id bigint [pk, increment]
+  user_id bigint [not null, ref: > users.user_id]
+  order_id bigint [ref: > orders.order_id]
+  type varchar(20) [not null, note: 'EARN, REDEEM, REVERT']
+  points int [not null]
+  created_at timestamp [not null, default: `now()`]
+
+  indexes {
+    user_id
+  }
+  Note: 'Giao dịch điểm'
+}
+
+// ---------------------------------------------------------------------
+// GROUP 2: MENU
+// ---------------------------------------------------------------------
+
+Table categories {
+  category_id int [pk, increment]
+  name varchar(100) [not null, unique]
+  Note: 'Danh mục'
+}
+
+Table products {
+  product_id bigint [pk, increment]
+  category_id int [not null, ref: > categories.category_id]
+  name varchar(150) [not null]
+  description text
+  image_url varchar(255)
+  base_price decimal(14,0) [not null]
+  status varchar(20) [not null, default: 'ACTIVE', note: 'ACTIVE, DISCONTINUED']
+  Note: 'Sản phẩm'
+}
+
+Table option_groups {
+  group_id int [pk, increment]
+  name varchar(50) [not null, note: 'size, sugar, ice, topping']
+  is_required boolean [not null, default: false]
+  max_choices int [not null, default: 1]
+  Note: 'Nhóm tùy chọn'
+}
+
+Table options {
+  option_id int [pk, increment]
+  group_id int [not null, ref: > option_groups.group_id]
+  name varchar(50) [not null]
+  extra_price decimal(14,0) [not null, default: 0]
+  Note: 'Tùy chọn'
+}
+
+Table product_option_groups {
+  product_id bigint [not null, ref: > products.product_id]
+  group_id int [not null, ref: > option_groups.group_id]
+
+  indexes {
+    (product_id, group_id) [pk]
+  }
+  Note: 'Sản phẩm - nhóm tùy chọn (N-N)'
+}
+
+Table branch_products {
+  branch_id int [not null, ref: > branches.branch_id]
+  product_id bigint [not null, ref: > products.product_id]
+  branch_price decimal(14,0) [not null]
+  is_available boolean [not null, default: true]
+  sold_out boolean [not null, default: false]
+
+  indexes {
+    (branch_id, product_id) [pk]
+  }
+  Note: 'Sản phẩm theo chi nhánh (N-N)'
+}
+
+// ---------------------------------------------------------------------
+// GROUP 3: ORDERS AND CRM
+// ---------------------------------------------------------------------
+
+Table orders {
+  order_id bigint [pk, increment]
+  user_id bigint [not null, ref: > users.user_id]
+  branch_id int [not null, ref: > branches.branch_id]
+  fulfillment_type varchar(20) [not null, note: 'PICKUP, DELIVERY']
+  address_id bigint [ref: > delivery_addresses.address_id, note: 'only for DELIVERY']
+  subtotal decimal(14,0) [not null]
+  shipping_fee decimal(14,0) [not null, default: 0]
+  voucher_discount decimal(14,0) [not null, default: 0]
+  wallet_used decimal(14,0) [not null, default: 0]
+  user_voucher_id bigint [unique, ref: - user_vouchers.user_voucher_id]
+  status varchar(30) [not null, default: 'PENDING_PAYMENT', note: 'PENDING_PAYMENT, PLACED, CONFIRMED, PREPARING, READY, DELIVERING, COMPLETED, CANCELLED, UNFULFILLABLE']
+  created_at timestamp [not null, default: `now()`]
+  paid_at timestamp [note: 'start of the 3-minute cancel window']
+
+  indexes {
+    (branch_id, status, created_at)
+    user_id
+  }
+  Note: 'Đơn hàng. Số tiền phải trả = subtotal + shipping_fee - voucher_discount - wallet_used (không lưu cột riêng)'
+}
+
+Table order_items {
+  order_item_id bigint [pk, increment]
+  order_id bigint [not null, ref: > orders.order_id]
+  product_id bigint [not null, ref: > products.product_id]
+  quantity int [not null]
+  unit_price decimal(14,0) [not null, note: 'price snapshot at order time']
+  note varchar(255)
+  Note: 'Chi tiết đơn'
+}
+
+Table order_item_options {
+  order_item_id bigint [not null, ref: > order_items.order_item_id]
+  option_id int [not null, ref: > options.option_id]
+  extra_price decimal(14,0) [not null, default: 0, note: 'price snapshot at order time']
+
+  indexes {
+    (order_item_id, option_id) [pk]
+  }
+  Note: 'Chi tiết đơn - tùy chọn (N-N)'
+}
+
+Table payments {
+  payment_id bigint [pk, increment]
+  order_id bigint [not null, ref: > orders.order_id]
+  zalo_transaction_id varchar(100) [not null, unique, note: 'idempotency key for repeated callbacks']
+  amount decimal(14,0) [not null]
+  status varchar(20) [not null, note: 'SUCCESS, FAILED']
+  created_at timestamp [not null, default: `now()`]
+  Note: 'Thanh toán'
+}
+
+Table vouchers {
+  voucher_id bigint [pk, increment]
+  code varchar(50) [not null, unique]
+  discount_type varchar(20) [not null, note: 'PERCENT, AMOUNT']
+  discount_value decimal(14,2) [not null]
+  min_order_value decimal(14,0) [not null, default: 0]
+  max_discount decimal(14,0)
+  min_tier_id int [ref: > membership_tiers.tier_id]
+  redeem_points int [note: 'points needed to redeem, null if not redeemable']
+  max_uses int [not null]
+  used_count int [not null, default: 0, note: 'must be <= max_uses']
+  start_at timestamp [not null]
+  end_at timestamp [not null]
+  status varchar(20) [not null, default: 'ACTIVE']
+  Note: 'Voucher'
+}
+
+Table voucher_campaigns {
+  campaign_id bigint [pk, increment]
+  name varchar(150) [not null]
+  segment_group_id int [not null, ref: > segment_groups.segment_group_id, note: 'targeted customer segment']
+  voucher_id bigint [not null, ref: > vouchers.voucher_id]
+  created_by bigint [not null, ref: > users.user_id]
+  created_at timestamp [not null, default: `now()`]
+  Note: 'Chiến dịch voucher'
+}
+
+Table user_vouchers {
+  user_voucher_id bigint [pk, increment]
+  voucher_id bigint [not null, ref: > vouchers.voucher_id]
+  user_id bigint [not null, ref: > users.user_id]
+  source varchar(20) [not null, note: 'POINT_REDEEM, TIER_REWARD, CAMPAIGN']
+  campaign_id bigint [ref: > voucher_campaigns.campaign_id]
+  status varchar(20) [not null, default: 'UNUSED', note: 'UNUSED, USED, EXPIRED']
+  issued_at timestamp [not null, default: `now()`]
+  used_at timestamp
+
+  indexes {
+    (user_id, status)
+  }
+  Note: 'Voucher của khách'
+}
+
+Table segment_groups {
+  segment_group_id int [pk, increment]
+  name varchar(50) [not null, unique, note: 'HIGH_VALUE, LOYAL, NEW, AT_RISK, CHURNED']
+  description text
+  suggested_voucher text
+  Note: 'Nhóm phân khúc'
+}
+
+Table customer_segments {
+  customer_segment_id bigint [pk, increment]
+  user_id bigint [not null, ref: > users.user_id]
+  segment_group_id int [not null, ref: > segment_groups.segment_group_id]
+  recency int [not null, note: 'R: days since last completed order']
+  frequency int [not null, note: 'F: number of completed orders']
+  monetary decimal(14,0) [not null, note: 'M: total subtotal of completed orders']
+  run_number int [not null]
+  run_at timestamp [not null, default: `now()`]
+
+  indexes {
+    (user_id, run_number) [unique, note: 'one segment per customer per run']
+  }
+  Note: 'Phân khúc khách hàng'
+}
+
+Table audit_logs {
+  log_id bigint [pk, increment]
+  actor_id bigint [not null, ref: > users.user_id]
+  entity_type varchar(50) [not null, note: 'PRICE, VOUCHER, PERMISSION, WALLET, POINTS, ORDER_STATUS']
+  action varchar(30) [not null]
+  old_value text
+  new_value text
+  created_at timestamp [not null, default: `now()`]
+  Note: 'Nhật ký thay đổi'
+}
+
+// ---------------------------------------------------------------------
+// TABLE GROUPS (for the diagram layout)
+// ---------------------------------------------------------------------
+
+TableGroup users_wallet_points {
+  roles
+  branches
+  membership_tiers
+  users
+  delivery_addresses
+  wallets
+  wallet_transactions
+  point_transactions
+}
+
+TableGroup menu {
+  categories
+  products
+  option_groups
+  options
+  product_option_groups
+  branch_products
+}
+
+TableGroup orders_crm {
+  orders
+  order_items
+  order_item_options
+  payments
+  vouchers
+  voucher_campaigns
+  user_vouchers
+  segment_groups
+  customer_segments
+  audit_logs
+}
+
+// ---------------------------------------------------------------------
+// CHECK CONSTRAINTS (add to the SQL after exporting from DBML)
+//   wallets.balance >= 0
+//   vouchers.used_count <= vouchers.max_uses
+//   branch_products.branch_price >= 0
+//   order_items.quantity > 0
+//   orders.subtotal >= 0
+// ---------------------------------------------------------------------

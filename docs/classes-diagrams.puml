@@ -1,0 +1,298 @@
+@startuml
+' =====================================================================
+' Class diagram: Coffee chain ordering and CRM system
+' Paste into https://www.plantuml.com/plantuml (or draw.io: Arrange > Insert > Advanced > PlantUML)
+' Foreign keys are NOT shown as attributes: relationships are drawn as lines.
+' =====================================================================
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam nodesep 40
+skinparam ranksep 60
+skinparam packageStyle rectangle
+hide empty members
+
+' ---------------------------------------------------------------------
+' PACKAGE 1: USERS, WALLET, POINTS
+' ---------------------------------------------------------------------
+package "Users, wallet, points" {
+  class Role {
+    -id: int
+    -name: String
+  }
+
+  class Branch {
+    -id: int
+    -name: String
+    -address: String
+    -longitude: double
+    -latitude: double
+    -phone: String
+    -openTime: LocalTime
+    -closeTime: LocalTime
+    -status: String
+    +distanceTo(lat: double, lng: double): double
+  }
+
+  class MembershipTier {
+    -id: int
+    -name: String
+    -spendingThreshold: long
+    -pointMultiplier: double
+    -benefits: String
+    +calculatePoints(subtotal: long): int
+  }
+
+  class User {
+    -id: long
+    -zaloId: String
+    -fullName: String
+    -phone: String
+    -avatarUrl: String
+    -status: String
+    -createdAt: LocalDateTime
+    +loginWithZalo(): void
+    +updateProfile(): void
+    +redeemPoints(voucherId: long): void
+  }
+
+  class DeliveryAddress {
+    -id: long
+    -recipientName: String
+    -phone: String
+    -addressLine: String
+    -longitude: double
+    -latitude: double
+    -isDefault: boolean
+    +setAsDefault(): void
+  }
+
+  class Wallet {
+    -id: long
+    -balance: long
+    +refund(amount: long): void
+    +pay(amount: long): void
+    +getHistory(): List<WalletTransaction>
+  }
+
+  class WalletTransaction {
+    -id: long
+    -type: String
+    -amount: long
+    -balanceAfter: long
+    -createdAt: LocalDateTime
+  }
+
+  class PointTransaction {
+    -id: long
+    -type: String
+    -points: int
+    -createdAt: LocalDateTime
+  }
+}
+
+' ---------------------------------------------------------------------
+' PACKAGE 2: MENU
+' ---------------------------------------------------------------------
+package "Menu" {
+  class Category {
+    -id: int
+    -name: String
+  }
+
+  class Product {
+    -id: long
+    -name: String
+    -description: String
+    -imageUrl: String
+    -basePrice: long
+    -status: String
+    +getPriceAt(branch: Branch): long
+    +discontinue(): void
+  }
+
+  class OptionGroup {
+    -id: int
+    -name: String
+    -required: boolean
+    -maxChoices: int
+    +validateSelection(options: List<Option>): boolean
+  }
+
+  class Option {
+    -id: int
+    -name: String
+    -extraPrice: long
+  }
+
+  class BranchProduct {
+    -branchPrice: long
+    -available: boolean
+    -soldOut: boolean
+    +updatePrice(price: long): void
+    +markSoldOut(): void
+  }
+}
+
+' ---------------------------------------------------------------------
+' PACKAGE 3: ORDERS AND CRM
+' ---------------------------------------------------------------------
+package "Orders and CRM" {
+  enum OrderStatus {
+    PENDING_PAYMENT
+    PLACED
+    CONFIRMED
+    PREPARING
+    READY
+    DELIVERING
+    COMPLETED
+    CANCELLED
+    UNFULFILLABLE
+  }
+
+  class Order {
+    -id: long
+    -fulfillmentType: String
+    -subtotal: long
+    -shippingFee: long
+    -voucherDiscount: long
+    -walletUsed: long
+    -status: OrderStatus
+    -createdAt: LocalDateTime
+    -paidAt: LocalDateTime
+    +calculateTotal(): long
+    +canCancel(): boolean
+    +cancel(): void
+    +changeStatus(status: OrderStatus): void
+  }
+
+  class OrderItem {
+    -id: long
+    -quantity: int
+    -unitPrice: long
+    -note: String
+    +calculateAmount(): long
+  }
+
+  class OrderItemOption {
+    -extraPrice: long
+  }
+
+  class Payment {
+    -id: long
+    -zaloTransactionId: String
+    -amount: long
+    -status: String
+    -createdAt: LocalDateTime
+    +verifySignature(): boolean
+    +reconcileAmount(order: Order): boolean
+  }
+
+  class Voucher {
+    -id: long
+    -code: String
+    -discountType: String
+    -discountValue: double
+    -minOrderValue: long
+    -maxDiscount: long
+    -redeemPoints: Integer
+    -maxUses: int
+    -usedCount: int
+    -startAt: LocalDateTime
+    -endAt: LocalDateTime
+    -status: String
+    +isValid(order: Order, user: User): boolean
+    +increaseUsage(): void
+  }
+
+  class VoucherCampaign {
+    -id: long
+    -name: String
+    -createdAt: LocalDateTime
+    +issueVouchers(): int
+  }
+
+  class UserVoucher {
+    -id: long
+    -source: String
+    -status: String
+    -issuedAt: LocalDateTime
+    -usedAt: LocalDateTime
+    +apply(order: Order): void
+    +revoke(): void
+  }
+
+  class SegmentGroup {
+    -id: int
+    -name: String
+    -description: String
+    -suggestedVoucher: String
+  }
+
+  class CustomerSegment {
+    -id: long
+    -recency: int
+    -frequency: int
+    -monetary: long
+    -runNumber: int
+    -runAt: LocalDateTime
+  }
+
+  class AuditLog {
+    -id: long
+    -entityType: String
+    -action: String
+    -oldValue: String
+    -newValue: String
+    -createdAt: LocalDateTime
+    +record(): void
+  }
+}
+
+' ---------------------------------------------------------------------
+' RELATIONSHIPS: users, wallet, points
+' ---------------------------------------------------------------------
+Role "1" -- "*" User
+Branch "0..1" -- "*" User : works at
+MembershipTier "0..1" -- "*" User
+User "1" -- "*" DeliveryAddress
+User "1" -- "1" Wallet
+Wallet "1" *-- "*" WalletTransaction
+User "1" -- "*" PointTransaction
+
+' ---------------------------------------------------------------------
+' RELATIONSHIPS: menu
+' ---------------------------------------------------------------------
+Category "1" -- "*" Product
+Product "*" -- "*" OptionGroup
+OptionGroup "1" *-- "*" Option
+Product "*" -- "*" Branch
+(Product, Branch) .. BranchProduct
+
+' ---------------------------------------------------------------------
+' RELATIONSHIPS: orders and CRM
+' ---------------------------------------------------------------------
+User "1" -- "*" Order : places
+Branch "1" -- "*" Order : receives
+DeliveryAddress "0..1" -- "*" Order
+Order "1" *-- "1..*" OrderItem
+Product "1" -- "*" OrderItem
+OrderItem "*" -- "*" Option : chosen
+(OrderItem, Option) .. OrderItemOption
+Order "1" -- "*" Payment
+Order ..> OrderStatus
+Order "0..1" -- "*" WalletTransaction
+Order "0..1" -- "*" PointTransaction
+
+Voucher "1" -- "*" UserVoucher
+User "1" -- "*" UserVoucher : owns
+UserVoucher "0..1" -- "0..1" Order : applied to
+Voucher "1" -- "*" VoucherCampaign
+VoucherCampaign "0..1" -- "*" UserVoucher : issued by
+MembershipTier "0..1" -- "*" Voucher : min tier
+
+SegmentGroup "1" -- "*" VoucherCampaign : targets
+SegmentGroup "1" -- "*" CustomerSegment
+User "1" -- "*" CustomerSegment
+User "1" -- "*" AuditLog : performs
+@enduml

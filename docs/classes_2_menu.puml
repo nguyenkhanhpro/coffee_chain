@@ -1,0 +1,69 @@
+@startuml
+' Class diagram 2/3: Menu and branch products
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam nodesep 50
+skinparam ranksep 70
+hide empty members
+hide circle
+
+title Menu and branch products
+
+class Category {
+  -id: int
+  -name: String
+}
+
+class Product {
+  -id: long
+  -name: String
+  -description: String
+  -imageUrl: String
+  -basePrice: long
+  -status: String
+  +getPriceAt(branch: Branch): long
+  +discontinue(): void
+}
+
+class OptionGroup {
+  -id: int
+  -name: String
+  -required: boolean
+  -maxChoices: int
+  +validateSelection(options: List<Option>): boolean
+}
+
+class Option {
+  -id: int
+  -name: String
+  -extraPrice: long
+}
+
+class Branch {
+  -id: int
+  -name: String
+  -address: String
+  -longitude: double
+  -latitude: double
+  -phone: String
+  -openTime: LocalTime
+  -closeTime: LocalTime
+  -status: String
+  +distanceTo(lat: double, lng: double): double
+}
+
+class BranchProduct {
+  -branchPrice: long
+  -available: boolean
+  -soldOut: boolean
+  +updatePrice(price: long): void
+  +markSoldOut(): void
+}
+
+Category "1" -- "*" Product
+Product "*" -- "*" OptionGroup
+OptionGroup "1" *-- "*" Option
+Product "*" -- "*" Branch
+(Product, Branch) .. BranchProduct
+@enduml

@@ -1,0 +1,156 @@
+@startuml
+' Class diagram 3/3: Orders and CRM (vouchers, campaigns, segments, audit)
+' Grey boxes = classes defined in another diagram (shown only for the relationship)
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam nodesep 50
+skinparam ranksep 70
+hide empty members
+hide circle
+
+title Orders and CRM
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PLACED
+  CONFIRMED
+  PREPARING
+  READY
+  DELIVERING
+  COMPLETED
+  CANCELLED
+  UNFULFILLABLE
+}
+
+class Order {
+  -id: long
+  -fulfillmentType: String
+  -subtotal: long
+  -shippingFee: long
+  -voucherDiscount: long
+  -walletUsed: long
+  -status: OrderStatus
+  -createdAt: LocalDateTime
+  -paidAt: LocalDateTime
+  +calculateTotal(): long
+  +canCancel(): boolean
+  +cancel(): void
+  +changeStatus(status: OrderStatus): void
+}
+
+class OrderItem {
+  -id: long
+  -quantity: int
+  -unitPrice: long
+  -note: String
+  +calculateAmount(): long
+}
+
+class OrderItemOption {
+  -extraPrice: long
+}
+
+class Payment {
+  -id: long
+  -zaloTransactionId: String
+  -amount: long
+  -status: String
+  -createdAt: LocalDateTime
+  +verifySignature(): boolean
+  +reconcileAmount(order: Order): boolean
+}
+
+class Voucher {
+  -id: long
+  -code: String
+  -discountType: String
+  -discountValue: double
+  -minOrderValue: long
+  -maxDiscount: long
+  -redeemPoints: Integer
+  -maxUses: int
+  -usedCount: int
+  -startAt: LocalDateTime
+  -endAt: LocalDateTime
+  -status: String
+  +isValid(order: Order, user: User): boolean
+  +increaseUsage(): void
+}
+
+class VoucherCampaign {
+  -id: long
+  -name: String
+  -createdAt: LocalDateTime
+  +issueVouchers(): int
+}
+
+class UserVoucher {
+  -id: long
+  -source: String
+  -status: String
+  -issuedAt: LocalDateTime
+  -usedAt: LocalDateTime
+  +apply(order: Order): void
+  +revoke(): void
+}
+
+class SegmentGroup {
+  -id: int
+  -name: String
+  -description: String
+  -suggestedVoucher: String
+}
+
+class CustomerSegment {
+  -id: long
+  -recency: int
+  -frequency: int
+  -monetary: long
+  -runNumber: int
+  -runAt: LocalDateTime
+}
+
+class AuditLog {
+  -id: long
+  -entityType: String
+  -action: String
+  -oldValue: String
+  -newValue: String
+  -createdAt: LocalDateTime
+  +record(): void
+}
+
+class User #DDDDDD
+class Branch #DDDDDD
+class DeliveryAddress #DDDDDD
+class Product #DDDDDD
+class Option #DDDDDD
+class MembershipTier #DDDDDD
+
+User "1" -- "*" Order : places
+Branch "1" -- "*" Order : receives
+DeliveryAddress "0..1" -- "*" Order
+Order "1" *-- "1..*" OrderItem
+Product "1" -- "*" OrderItem
+OrderItem "*" -- "*" Option : chosen
+(OrderItem, Option) .. OrderItemOption
+Order "1" -- "*" Payment
+Order ..> OrderStatus
+
+Voucher "1" -- "*" UserVoucher
+User "1" -- "*" UserVoucher : owns
+UserVoucher "0..1" -- "0..1" Order : applied to
+Voucher "1" -- "*" VoucherCampaign
+VoucherCampaign "0..1" -- "*" UserVoucher : issued by
+MembershipTier "0..1" -- "*" Voucher : min tier
+
+SegmentGroup "1" -- "*" VoucherCampaign : targets
+SegmentGroup "1" -- "*" CustomerSegment
+User "1" -- "*" CustomerSegment
+User "1" -- "*" AuditLog : performs
+
+legend bottom right
+  Grey box = class defined in another diagram
+endlegend
+@enduml

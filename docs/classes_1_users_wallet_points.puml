@@ -1,0 +1,91 @@
+@startuml
+' Class diagram 1/3: Users, wallet, points
+' Grey boxes = classes defined in another diagram (shown only for the relationship)
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam nodesep 50
+skinparam ranksep 70
+hide empty members
+hide circle
+
+title Class diagram 1/3: Users, wallet, points
+
+class Role {
+  -id: int
+  -name: String
+}
+
+class MembershipTier {
+  -id: int
+  -name: String
+  -spendingThreshold: long
+  -pointMultiplier: double
+  -benefits: String
+  +calculatePoints(subtotal: long): int
+}
+
+class User {
+  -id: long
+  -zaloId: String
+  -fullName: String
+  -phone: String
+  -avatarUrl: String
+  -status: String
+  -createdAt: LocalDateTime
+  +loginWithZalo(): void
+  +updateProfile(): void
+  +redeemPoints(voucherId: long): void
+}
+
+class DeliveryAddress {
+  -id: long
+  -recipientName: String
+  -phone: String
+  -addressLine: String
+  -longitude: double
+  -latitude: double
+  -isDefault: boolean
+  +setAsDefault(): void
+}
+
+class Wallet {
+  -id: long
+  -balance: long
+  +refund(amount: long): void
+  +pay(amount: long): void
+  +getHistory(): List<WalletTransaction>
+}
+
+class WalletTransaction {
+  -id: long
+  -type: String
+  -amount: long
+  -balanceAfter: long
+  -createdAt: LocalDateTime
+}
+
+class PointTransaction {
+  -id: long
+  -type: String
+  -points: int
+  -createdAt: LocalDateTime
+}
+
+class Branch #DDDDDD
+class Order #DDDDDD
+
+Role "1" -- "*" User
+MembershipTier "0..1" -- "*" User
+Branch "0..1" -- "*" User : works at
+User "1" -- "*" DeliveryAddress
+User "1" -- "1" Wallet
+Wallet "1" *-- "*" WalletTransaction
+User "1" -- "*" PointTransaction
+Order "0..1" -- "*" WalletTransaction
+Order "0..1" -- "*" PointTransaction
+
+legend bottom right
+  Grey box = class defined in another diagram
+endlegend
+@enduml
