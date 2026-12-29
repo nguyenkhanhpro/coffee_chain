@@ -1,0 +1,14 @@
+import React, { useState } from 'react'
+import { Button, Page, Text } from 'zmp-ui'
+
+import { PageContainer } from '@/components'
+
+export default function OwnerMarketingPage() {
+  const [tab, setTab] = useState<'campaigns' | 'tiers'>('campaigns')
+  return <Page className="coffee-page"><PageContainer withBottomNav>
+    <div className="coffee-gradient-header px-4 pt-5 pb-8"><div className="text-xs text-white/75">CRM và tăng trưởng</div><div className="text-2xl font-bold mt-1">Marketing</div></div>
+    <div className="px-4 pt-4 pb-5"><div className="flex gap-2 mb-4"><button onClick={() => setTab('campaigns')} className={`px-4 py-2 rounded-full text-sm font-semibold ${tab === 'campaigns' ? 'bg-primary text-white' : 'bg-background border border-border text-text-secondary'}`}>Chiến dịch</button><button onClick={() => setTab('tiers')} className={`px-4 py-2 rounded-full text-sm font-semibold ${tab === 'tiers' ? 'bg-primary text-white' : 'bg-background border border-border text-text-secondary'}`}>Hạng thành viên</button></div>
+      {tab === 'campaigns' ? <div className="space-y-3"><div className="coffee-card p-4 bg-[#FFF1D6] border-0"><div className="text-xs text-text-secondary">AI gợi ý chiến dịch</div><div className="font-bold text-primary text-lg mt-1">Quay lại đi bạn ơi</div><div className="text-sm text-text-secondary mt-1">Nhắm đến 31 khách thuộc nhóm “Sắp rời bỏ”, tặng voucher giảm 15.000đ.</div><div className="flex gap-2 mt-4"><Button size="small" variant="primary">Dùng gợi ý</Button><Button size="small" variant="secondary">Xem phân khúc</Button></div></div><div className="coffee-card p-4"><div className="flex justify-between"><div><div className="font-bold text-primary">Chào khách mới</div><div className="text-sm text-text-secondary mt-1">Nhóm khách mới • Đang chạy</div></div><span className="text-[#2F6B2F] font-bold">18%</span></div><div className="text-xs text-text-secondary mt-3">Phát 120 voucher, đã dùng 22</div></div><div className="coffee-card p-4"><div className="font-bold text-primary">Nhóm khách giá trị cao</div><div className="text-sm text-text-secondary mt-1">Gợi ý ưu đãi sinh nhật theo hạng Vàng.</div><Button size="small" variant="secondary" className="mt-3">Tạo chiến dịch</Button></div><Button fullWidth variant="primary">+ Chiến dịch mới</Button></div> : <div className="coffee-card overflow-hidden">{[['Đồng', 'Chi tiêu từ 0đ', 'x1'], ['Bạc', 'Chi tiêu từ 1.000.000đ', 'x1,2'], ['Vàng', 'Chi tiêu từ 3.000.000đ', 'x1,5']].map(([name, condition, multiplier]) => <div key={name} className="px-4 py-4 border-b border-border last:border-0 flex justify-between"><div><div className="font-bold text-primary">{name}</div><Text size="small" className="text-text-secondary">{condition}</Text></div><span className="font-bold">{multiplier}</span></div>)}<div className="p-4"><Button fullWidth variant="primary">+ Thêm hạng</Button></div></div>}
+    </div>
+  </PageContainer></Page>
+}
