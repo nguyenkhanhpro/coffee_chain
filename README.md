@@ -99,10 +99,10 @@ docker compose down -v     # dừng và xóa toàn bộ dữ liệu
 
 Phần này sẽ bổ sung khi các thành phần được dựng xong:
 
-- [ ] `backend`: cách build và chạy
+- [x] `backend`: cách build và chạy
 - [ ] `miniapp-customer`: cách chạy và xem thử trong Zalo
 - [ ] `miniapp-staff`: cách chạy và xem thử trong Zalo
-- [ ] `ai-service`: cách cài môi trường, huấn luyện và chạy
+- [x] `ai-service`: cách cài môi trường, huấn luyện và chạy
 
 ## Tài liệu
 
@@ -123,11 +123,11 @@ Phần này sẽ bổ sung khi các thành phần được dựng xong:
 ## Lộ trình
 
 1. [x] Dựng cấu trúc dự án, Docker Compose, README
-2. [ ] Backend: khung dự án, kết nối PostgreSQL và Redis, đăng nhập Zalo, phân quyền
-3. [ ] Thực đơn và chi nhánh
-4. [ ] Đặt hàng, thanh toán Checkout SDK, khuyến mãi
+2. [x] Backend: khung dự án, kết nối PostgreSQL và Redis, đăng nhập Zalo, phân quyền
+3. [x] Thực đơn và chi nhánh
+4. [x] Đặt hàng, thanh toán Checkout SDK, khuyến mãi
 5. [ ] Mini App khách hàng
 6. [ ] Mini App quản trị, thống kê
-7. [ ] Tích điểm và hạng thành viên
-8. [ ] Dịch vụ AI: gợi ý món, chatbot đặt hàng và hỗ trợ khách
+7. [x] Tích điểm và hạng thành viên
+8. [x] Dịch vụ AI: gợi ý món, chatbot đặt hàng và hỗ trợ khách
 9. [ ] Kiểm thử, hoàn thiện, báo cáo
