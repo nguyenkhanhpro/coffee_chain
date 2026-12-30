@@ -1,5 +1,6 @@
 export * from './badge'
 export * from './chip'
+export * from './coffee-page-header'
 export * from './intersection'
 export * from './page-container'
 export * from './portal'

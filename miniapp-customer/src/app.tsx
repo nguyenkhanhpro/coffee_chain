@@ -5,13 +5,13 @@ import { AnimationRoutes, App, SnackbarProvider, ZMPRouter } from 'zmp-ui'
 
 import { RootProvider } from './components'
 import { MerchantTabs } from './modules/merchants/components'
-import MerchantInfoPage from './pages/info'
-import MerchantRootPage from './pages/menu'
+import MerchantInfoPage from './pages/profile'
+import MerchantRootPage from './pages/home'
 import MerchantOrdersPage from './pages/orders'
 import MerchantOrdersViewPage from './pages/orders.view'
-import BranchesPage from './pages/branches'
-import VouchersPage from './pages/vouchers'
-import AddressPage from './pages/address'
+import BranchesPage from './pages/branches/index'
+import VouchersPage from './pages/vouchers/index'
+import AddressPage from './pages/address/index'
 
 const queryClient = new QueryClient({
   defaultOptions: {

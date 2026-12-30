@@ -78,10 +78,9 @@ export const ChipList = React.forwardRef(<T extends React.Key>(props: Props<T>, 
         spaceBetween={8}
         slidesPerView="auto"
         freeMode
-        centeredSlides
-        centeredSlidesBounds
-        slidesOffsetAfter={8}
-        slidesOffsetBefore={8}
+          centeredSlides={false}
+          slidesOffsetAfter={16}
+          slidesOffsetBefore={16}
         wrapperClass={`swiper-wrapper swiper-wrapper-${id}`}
       >
         {options.map((option, index) => (

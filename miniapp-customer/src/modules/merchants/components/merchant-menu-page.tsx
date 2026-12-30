@@ -78,17 +78,17 @@ export function MerchantMenuPage() {
         </button>
         <div className="grid grid-cols-4 gap-2 mt-3">
           {[
-            ['Voucher', '🎟️'],
-            ['Đổi điểm', '★'],
-            ['Ví', '₫'],
-            ['Đơn hàng', '▣'],
-          ].map(([label, icon]) => (
-            <div key={label} className="flex flex-col items-center gap-1 text-primary text-xs">
+            ['Voucher', '🎟️', '/vouchers'],
+            ['Đổi điểm', '★', '/vouchers?tab=redeem'],
+            ['Ví', '₫', '/info'],
+            ['Đơn hàng', '▣', '/orders?tab=orders'],
+          ].map(([label, icon, route]) => (
+            <button key={label} className="flex flex-col items-center gap-1 text-primary text-xs" onClick={() => navigate(route)}>
               <div className="w-10 h-10 rounded-xl bg-[#FFF1D6] flex items-center justify-center">
                 <span className="text-lg font-bold">{icon}</span>
               </div>
               <span>{label}</span>
-            </div>
+            </button>
           ))}
         </div>
       </div>

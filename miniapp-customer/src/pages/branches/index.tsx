@@ -1,7 +1,7 @@
 import React from 'react'
-import { Header, Icon, Page, useNavigate } from 'zmp-ui'
+import { Icon, Page, useNavigate } from 'zmp-ui'
 
-import { PageContainer } from '@/components'
+import { CoffeePageHeader, PageContainer } from '@/components'
 
 const branches = [
   ['Tây Hồ', 'Đang mở cửa', '0,8 km', '72 Xuân Diệu, Tây Hồ'],
@@ -14,7 +14,7 @@ export default function BranchesPage() {
   return (
     <Page className="coffee-page">
       <PageContainer withBottomNav>
-        <Header title="Chọn chi nhánh" onBackClick={() => navigate('/')} />
+        <CoffeePageHeader title="Chọn chi nhánh" onBack={() => navigate('/')} />
         <div className="px-4 py-4">
           <div className="text-sm text-text-secondary mb-4">Sắp theo khoảng cách. Dữ liệu mẫu.</div>
           <div className="space-y-3">
