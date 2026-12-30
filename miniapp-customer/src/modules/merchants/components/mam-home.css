@@ -1,0 +1,42 @@
+.mam-home { --brown: linear-gradient(135deg, #a5592a, #6b2d0e 55%, #2c1004); --icon-accent: #f8b850; --icon-bg: #6b2d0e;
+  min-height: 100vh; padding-bottom: 72px; color: #1f140c;
+  background: linear-gradient(#8a4319, #c99a74 120px, #fff 250px) no-repeat, #fff; }
+.mam-home button { border: 0; font-family: inherit; }
+.mam-header { display: flex; align-items: center; gap: 10px; color: #fff; font-size: 18px;
+  padding: calc(var(--zaui-safe-area-inset-top, 0px) + 8px) 110px 12px 16px; }
+.mam-header img { width: 36px; height: 36px; border-radius: 50%; background: #fff; }
+.mam-home .mam-branch { display: flex; flex-direction: column; text-align: left; margin: 0 14px; width: calc(100% - 28px);
+  padding: 10px 14px; border-radius: 16px; font-size: 13px;
+  background: linear-gradient(135deg, #fff0c2, #f8b850 60%, #e0901c); box-shadow: 0 6px 16px rgba(224,144,28,.32); }
+.mam-actions { display: flex; justify-content: space-around; padding: 12px 8px; }
+.mam-home .mam-actions button { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; font-size: 12px; }
+.mam-actions i { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; box-sizing: border-box;
+  border-radius: 50%; border: 3px solid #f8b850; background: var(--brown); color: #fde8c4; }
+.mam-actions svg { width: 28px; height: 28px; }
+.mam-pills { position: sticky; top: var(--zaui-safe-area-inset-top, 0px); z-index: 9; display: flex; gap: 8px;
+  overflow-x: auto; padding: 8px 14px; background: #fff; }
+.mam-home .mam-pills button { flex: none; min-height: 44px; padding: 0 18px; border-radius: 22px; background: #eeedea; }
+.mam-home .mam-pills button.on { background: var(--brown); color: #fff; box-shadow: 0 6px 14px rgba(82,32,10,.3); }
+.mam-section { scroll-margin-top: calc(var(--zaui-safe-area-inset-top, 0px) + 60px); }
+.mam-home h2 { margin: 0; padding: 10px 14px; font-size: 17px; font-weight: 600; }
+.mam-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 14px 6px; }
+.mam-home .mam-grid > div { border-color: #f3e3c3; border-radius: 18px; background: #fff; box-shadow: 0 8px 20px rgba(82,32,10,.16); }
+.mam-home .mam-grid .text-primary { color: #52200a; }
+.mam-home .mam-grid .zaui-btn { width: 40px; height: 40px; min-width: 40px; border-radius: 50%; background: var(--brown); }
+.mam-home .with-bottom-nav > div { background: var(--brown); box-shadow: 0 8px 18px rgba(82,32,10,.35); }
+.mam-pills { scrollbar-width: none; }
+.mam-pills::-webkit-scrollbar { display: none; }
+
+/* Header đứng yên, danh mục dính ngay dưới header để không đè capsule của Zalo */
+.mam-home { --top: calc(var(--zaui-safe-area-inset-top, 0px) + 56px);
+  background: linear-gradient(#8a4319 var(--top), #c99a74 160px, #fff 270px) no-repeat, #fff; }
+.mam-header { position: sticky; top: 0; z-index: 10; background: #8a4319; }
+.mam-pills { top: var(--top); }
+.mam-section { scroll-margin-top: calc(var(--top) + 60px); }
+
+/* Gradient chuyển mượt, không bị cắt ngang */
+.mam-home { background: linear-gradient(#8a4319 0, #95522a 70px, #b27c55 160px, #d6bba2 250px, #f1e6dc 320px, #fff 400px) no-repeat, #fff; }
+.mam-header { background: transparent; transition: background-color .2s; }
+.mam-home.scrolled .mam-header { background: #8a4319; }
+.mam-pills { background: transparent; }
+.mam-home.stuck .mam-pills { background: linear-gradient(#8a4319 0, #c49a7a 35%, #f1e6dc 70%, #fff 100%); padding-bottom: 14px; }

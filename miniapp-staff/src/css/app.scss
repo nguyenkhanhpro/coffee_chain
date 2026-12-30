@@ -30,6 +30,20 @@ html, body {
   color: var(--color-text)
 }
 
+html, body, #app, .zaui-page {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+#app::-webkit-scrollbar,
+.zaui-page::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 .inset-top {
   padding-top: var(--zaui-safe-area-inset-top, 0px);
 }

@@ -8,9 +8,9 @@ export default function MerchantRootPage() {
   return (
     <MerchantLayout>
       <Page restoreScroll>
-        <PageContainer withBottomNav>
-          <MerchantMenuPage />
-        </PageContainer>
+       <PageContainer withBottomNav noInsetTop>
+        <MerchantMenuPage />
+      </PageContainer>
       </Page>
     </MerchantLayout>
   )

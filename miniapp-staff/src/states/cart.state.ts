@@ -4,7 +4,7 @@ import { persist } from 'zustand/middleware'
 
 import { storage } from '@/utils/storage'
 
-import { Product, Topping } from '@/modules/products/use-menu'
+import type { Product, Topping } from '@/types/menu'
 
 export type CartItem = {
   id: string
