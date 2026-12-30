@@ -1,33 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { request } from '@/utils/request'
+import type { MenuItem } from '@/types/menu'
+export type { Category, MenuItem, Product, Topping } from '@/types/menu'
 
 import { useCart } from '../orders/use-cart'
-
-export type Category = {
-  id: number
-  name: string
-}
-
-export type Topping = {
-  id: number
-  name: string
-  price: number
-}
-
-export type Product = {
-  id: number
-  name: string
-  description: string
-  price: number
-  imageUrl: string
-  toppings?: Topping[]
-}
-
-export type MenuItem = {
-  category: Category
-  products: Product[]
-}
 
 export function useMenu() {
   const actions = useCart((state) => state.actions)
