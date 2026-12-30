@@ -1,0 +1,29 @@
+.mam-address { display: flex; align-items: center; padding-right: 12px; border: 1px solid #f3e3c3; border-radius: 18px;
+  background: linear-gradient(135deg, #fff 45%, #fff1d6); box-shadow: 0 6px 16px rgba(82,32,10,.13); }
+.mam-address.on { border: 2px solid #8a4319; }
+.mam-address button, .mam-form button { border: 0; font-family: inherit; }
+.mam-address-main { flex: 1; display: flex; align-items: center; gap: 12px; padding: 14px; background: none; text-align: left; }
+.mam-address-main i { display: flex; flex: none; align-items: center; justify-content: center; width: 48px; height: 48px; box-sizing: border-box;
+  border-radius: 50%; border: 3px solid #f8b850; background: var(--brown); color: #fde8c4; }
+.mam-address-main span { display: flex; flex-direction: column; }
+.mam-address-main em { margin-left: 8px; font-size: 12px; font-style: normal; color: #2f6b2f; }
+.mam-address-main small { font-size: 13px; color: #6b625a; }
+.mam-address .mam-edit { min-width: 56px; min-height: 44px; border-radius: 22px; background: #fff1d6; color: #52200a; font-weight: 600; }
+.mam-list .mam-primary { min-height: 48px; border-radius: 24px; background: var(--brown); color: #fff; font-size: 16px; }
+.mam-list .mam-primary:disabled { opacity: .45; }
+.mam-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #6b625a; }
+.mam-form input { min-height: 46px; padding: 0 14px; border: 1px solid #e8e2d6; border-radius: 12px; font-size: 16px; color: #1f140c; }
+.mam-form .mam-delete { min-height: 44px; background: none; color: #b3261e; }
+
+/* Header nằm trong PageContainer nên cần luật riêng để liền với nền */
+.zaui-page.mam-orders > * > header.mam-top { position: sticky; top: 0; z-index: 10; border-radius: 0;
+  background: var(--fade) top / 100% 400px no-repeat; }
+.mam-list .mam-primary { border: 0; font-family: inherit; }
+
+/* Lấp đầy màn hình: khối thông tin ở giữa, nút thêm ở đáy */
+.mam-list.mam-fill { min-height: calc(100vh - var(--zaui-safe-area-inset-top, 0px) - 140px); }
+.mam-info { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px 24px; text-align: center; }
+.mam-info img { width: 140px; height: 140px; border-radius: 50%; background: #fff; box-shadow: 0 10px 28px rgba(82,32,10,.18); }
+.mam-info b { font-size: 17px; color: #52200a; }
+.mam-info span { font-size: 13px; color: #6b625a; }
+.mam-list .mam-bottom { flex: none; }

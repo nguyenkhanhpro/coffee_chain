@@ -1,31 +1,104 @@
-import React from 'react'
-import { Button, Icon, Page, useNavigate } from 'zmp-ui'
+import React, { useState } from 'react'
+import { Icon, Page, Sheet, useNavigate } from 'zmp-ui'
 
 import { PageContainer } from '@/components'
+import { Portal } from '@/components/portal'
+import logo from '@/static/images/customer.png'
+import '@/css/mam-extra.css'
+import './address.css'
 
+type Address = { id: number; label: string; detail: string }
+const EMPTY: Address = { id: 0, label: '', detail: '' }
+
+// Dữ liệu tạm trong bộ nhớ, thay bằng API /api/me/addresses
 export default function AddressPage() {
   const navigate = useNavigate()
+  const [list, setList] = useState<Address[]>([
+    { id: 1, label: 'Nhà', detail: 'Số nhà, đường, phường' },
+    { id: 2, label: 'Công ty', detail: 'Số nhà, đường, phường' },
+  ])
+  const [defaultId, setDefaultId] = useState(1)
+  const [form, setForm] = useState<Address | null>(null)
+  const valid = !!form?.label.trim() && !!form?.detail.trim()
+
+  const save = () => {
+    if (!form || !valid) return
+    setList((l) => (form.id ? l.map((a) => (a.id === form.id ? form : a)) : [...l, { ...form, id: Date.now() }]))
+    setForm(null)
+  }
+
   return (
-    <Page className="coffee-page">
-      <PageContainer withBottomNav>
-        <div className="coffee-gradient-header px-4 pt-4 pb-7 flex items-center justify-between">
-          <div className="flex items-center gap-3"><div className="w-9 h-9 rounded-full bg-white text-primary flex items-center justify-center font-bold">☕</div><div className="font-bold text-lg">Địa chỉ giao</div></div>
-          <div className="flex items-center gap-2"><button className="w-9 h-9 rounded-full bg-white text-primary font-bold" onClick={() => navigate('/info')}>•••</button><button className="w-9 h-9 rounded-full bg-white text-primary text-xl" onClick={() => navigate('/info')}>×</button></div>
-        </div>
-        <div className="px-4 py-4">
-          <div className="coffee-section-title mb-3">Địa chỉ đã lưu</div>
-          {[
-            ['Nhà', 'Số nhà, đường, phường', true],
-            ['Công ty', 'Số nhà, đường, phường', false],
-          ].map(([label, address, primary]) => (
-            <div key={String(label)} className="coffee-card p-4 mb-3 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#FFF1D6] text-primary flex items-center justify-center"><Icon icon="zi-location-solid" size={20} /></div>
-              <div className="flex-1"><div className="font-bold">{label} {primary && <span className="text-xs text-[#2F6B2F] ml-2">Mặc định</span>}</div><div className="text-sm text-text-secondary mt-1">{address}</div></div>
-              {!primary && <Button size="small" variant="secondary">Sửa</Button>}
+    <Page className="mam-orders">
+      <PageContainer withBottomNav noInsetTop>
+        <header className="mam-top">
+          <button aria-label="Quay lại" onClick={() => navigate(-1)}>
+            ‹
+          </button>
+          <b>Địa chỉ giao</b>
+        </header>
+
+        <div className="mam-list mam-fill">
+          {list.map((a) => (
+            <div key={a.id} className={a.id === defaultId ? 'mam-address on' : 'mam-address'}>
+              <button className="mam-address-main" onClick={() => setDefaultId(a.id)}>
+                <i>
+                  <Icon icon="zi-location-solid" size={22} />
+                </i>
+                <span>
+                  <b>
+                    {a.label}
+                    {a.id === defaultId && <em>Mặc định</em>}
+                  </b>
+                  <small>{a.detail}</small>
+                </span>
+              </button>
+              <button className="mam-edit" onClick={() => setForm(a)}>
+                Sửa
+              </button>
             </div>
           ))}
-          <Button fullWidth variant="secondary" icon={<Icon icon="zi-plus" />}>Thêm địa chỉ</Button>
+          <div className="mam-info">
+            <img src={logo} alt="" />
+            <b>Giao tận nơi từ Mầm Cà Phê</b>
+            <span>Phí giao tính theo khoảng cách từ chi nhánh bạn chọn. Voucher chỉ áp dụng cho tiền món.</span>
+          </div>
+
+          <button className="mam-primary mam-bottom" onClick={() => setForm(EMPTY)}>
+            + Thêm địa chỉ
+          </button>
         </div>
+
+        <Portal>
+          <Sheet autoHeight visible={!!form} onClose={() => setForm(null)}>
+            {form && (
+              <div className="mam-list mam-form">
+                <h3>{form.id ? 'Sửa địa chỉ' : 'Thêm địa chỉ'}</h3>
+                <label>
+                  Tên gợi nhớ
+                  <input value={form.label} placeholder="Nhà, Công ty" onChange={(e) => setForm({ ...form, label: e.target.value })} />
+                </label>
+                <label>
+                  Địa chỉ
+                  <input value={form.detail} placeholder="Số nhà, đường, phường" onChange={(e) => setForm({ ...form, detail: e.target.value })} />
+                </label>
+                <button className="mam-primary" disabled={!valid} onClick={save}>
+                  Lưu địa chỉ
+                </button>
+                {!!form.id && form.id !== defaultId && (
+                  <button
+                    className="mam-delete"
+                    onClick={() => {
+                      setList((l) => l.filter((a) => a.id !== form.id))
+                      setForm(null)
+                    }}
+                  >
+                    Xóa địa chỉ này
+                  </button>
+                )}
+              </div>
+            )}
+          </Sheet>
+        </Portal>
       </PageContainer>
     </Page>
   )

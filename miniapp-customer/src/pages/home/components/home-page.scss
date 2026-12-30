@@ -14,8 +14,9 @@
   border-radius: 50%; border: 3px solid #f8b850; background: var(--brown); color: #fde8c4; }
 .mam-actions svg { width: 28px; height: 28px; }
 .mam-pills { position: sticky; top: var(--zaui-safe-area-inset-top, 0px); z-index: 9; display: flex; gap: 8px;
-  overflow-x: auto; padding: 8px 14px; background: #fff; }
+  overflow-x: auto; padding: 8px 14px; background: #fff; scroll-behavior: smooth; scroll-snap-type: x proximity; }
 .mam-home .mam-pills button { flex: none; min-height: 44px; padding: 0 18px; border-radius: 22px; background: #eeedea; }
+.mam-home .mam-pills button { scroll-snap-align: center; transition: background-color .2s ease, color .2s ease, transform .2s ease; }
 .mam-home .mam-pills button.on { background: var(--brown); color: #fff; box-shadow: 0 6px 14px rgba(82,32,10,.3); }
 .mam-section { scroll-margin-top: calc(var(--zaui-safe-area-inset-top, 0px) + 60px); }
 .mam-home h2 { margin: 0; padding: 10px 14px; font-size: 17px; font-weight: 600; }

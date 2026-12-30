@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'zmp-ui'
 
 import { MerchantNotFoundError } from '@/constants/errors'
@@ -28,6 +28,8 @@ export function HomePage() {
   const [active, setActive] = useState<number>()
   const [scrolled, setScrolled] = useState(false)
   const [stuck, setStuck] = useState(false)
+  const manualScroll = useRef(false)
+  const manualScrollTimer = useRef<ReturnType<typeof setTimeout>>()
 
   useEffect(() => {
     const page = document.querySelector('.zaui-page')
@@ -40,10 +42,13 @@ export function HomePage() {
       const passed = Array.from(document.querySelectorAll<HTMLElement>('.mam-section')).filter(
         (el) => el.getBoundingClientRect().top < 200,
       )
-      setActive(passed.length ? Number(passed[passed.length - 1].dataset.id) : undefined)
+      if (!manualScroll.current) setActive(passed.length ? Number(passed[passed.length - 1].dataset.id) : undefined)
     }
     page?.addEventListener('scroll', onScroll)
-    return () => page?.removeEventListener('scroll', onScroll)
+    return () => {
+      page?.removeEventListener('scroll', onScroll)
+      clearTimeout(manualScrollTimer.current)
+    }
   }, [merchantLoading, menuLoading])
 
   // Cuộn thanh danh mục để mục đang xem luôn hiện ra
@@ -89,7 +94,19 @@ export function HomePage() {
             className={category.id === current ? 'on' : ''}
             onClick={() => {
               setActive(category.id)
-              document.getElementById(`cat-${category.id}`)?.scrollIntoView({ behavior: 'smooth' })
+              manualScroll.current = true
+              clearTimeout(manualScrollTimer.current)
+              const page = document.querySelector('.zaui-page') as HTMLElement | null
+              const section = document.getElementById('cat-' + category.id)
+              if (page && section) {
+                page.scrollTo({
+                  top: section.getBoundingClientRect().top + page.scrollTop - 120,
+                  behavior: 'smooth',
+                })
+              }
+              manualScrollTimer.current = setTimeout(() => {
+                manualScroll.current = false
+              }, 900)
             }}
           >
             {category.name}

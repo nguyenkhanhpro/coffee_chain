@@ -3,7 +3,7 @@ import { useNavigate } from 'zmp-ui'
 
 import { BrandIconProps, OrderIcon, RankIcon, StoreIcon, VoucherIcon, WalletIcon } from '@/components/icons/brand-icons'
 import { Routes } from '@/constants/routes'
-import logo from '@/static/images/customer.png'
+import { useZaloUser } from '../../user-info'
 import '@/css/mam-extra.css'
 import './profile-page.css'
 
@@ -35,11 +35,14 @@ const Row = ({ icon, title, note, value, onClick }: { icon: Icon; title: string;
 // Dữ liệu tạm, thay bằng GET /api/me/loyalty
 export function ProfilePage() {
   const navigate = useNavigate()
+  const user = useZaloUser()
 
   return (
     <div className="mam-orders mam-profile">
       <header className="mam-top">
-        <img src={logo} alt="Logo Mầm Cà Phê" />
+        <button className="mam-avatar" aria-label="Mở hồ sơ của tôi" onClick={() => navigate('/me')}>
+          <img src={user.avatar} alt="" />
+        </button>
         <b>Tài khoản</b>
       </header>
 

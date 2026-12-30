@@ -17,3 +17,5 @@
 .mam-row small { font-size: 13px; color: #6b625a; }
 .mam-row em { font-style: normal; font-weight: 600; color: #52200a; }
 .mam-profile h2 { margin: 4px 14px 10px; font-size: 17px; font-weight: 600; }
+.mam-profile .mam-avatar { width: 44px; height: 44px; padding: 0; background: none; border-radius: 50%; }
+.mam-profile .mam-avatar img { width: 44px; height: 44px; object-fit: cover; border: 2px solid #f8b850; box-sizing: border-box; }

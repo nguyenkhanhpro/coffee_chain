@@ -29,3 +29,7 @@ div.mam-orders { min-height: 100vh; }
 .mam-sticky .mam-tabs { padding-top: 28px; }
 .mam-orders > .mam-top { position: sticky; top: 0; z-index: 10; background: var(--fade) top / 100% 400px no-repeat; border-radius: 0; }
 .mam-orders img.h-\[60px\] { filter: brightness(.55); }
+
+/* Dòng gợi ý ghi chú: đặt trên nền trắng cho dễ đọc */
+.mam-orders .mb-4.text-text-secondary { background: #fff; color: #52200a; font-weight: 500; font-size: 14px;
+  padding: 10px 14px; border-radius: 14px; box-shadow: 0 4px 12px rgba(82,32,10,.15); }

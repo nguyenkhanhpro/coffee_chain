@@ -12,7 +12,8 @@ import MerchantOrdersViewPage from './pages/orders.view'
 import BranchesPage from './pages/branches/index'
 import VouchersPage from './pages/vouchers/index'
 import AddressPage from './pages/address/index'
-
+import { UserInfoPage } from './pages/user-info'
+import WalletPage from './pages/wallet'
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -37,6 +38,8 @@ const MyApp = () => {
                   <Route path="/branches" element={<BranchesPage />} />
                   <Route path="/vouchers" element={<VouchersPage />} />
                   <Route path="/address" element={<AddressPage />} />
+                  <Route path="/me" element={<UserInfoPage />} />
+                  <Route path="/wallet" element={<WalletPage />} />
                 </AnimationRoutes>
                 <MerchantTabs activeTab="menu" />
               </ZMPRouter>
