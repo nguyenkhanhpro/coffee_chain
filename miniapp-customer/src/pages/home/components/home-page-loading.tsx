@@ -1,6 +1,6 @@
 import React from 'react'
 
-export function MerchantMenuPageLoading() {
+export function HomePageLoading() {
   return (
     <div className="fixed top-0 left-0 right-0 overflow-hidden">
       <div className="bg-background inset-top">

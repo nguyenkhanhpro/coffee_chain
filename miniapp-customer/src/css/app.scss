@@ -20,6 +20,7 @@
   --color-text-subtle: #8D8177;
   --color-divider: rgba(31, 20, 12, 0.10);
   --color-background: #FFFCF7;
+  --coffee-home-gradient: linear-gradient(180deg, #91451f 0%, #b96838 45%, #d99a6b 70%, #f3d8bc 88%, #fff7ec 100%);
 }
 
 html, body {
@@ -142,7 +143,7 @@ body::-webkit-scrollbar,
   padding-top: calc(var(--zaui-safe-area-inset-top, 0px) + 8px);
   color: #fff;
   background-color: #fff7ec;
-  background-image: linear-gradient(180deg, #91451f 0%, #b96838 45%, #d99a6b 70%, #f3d8bc 88%, #fff7ec 100%);
+  background-image: var(--coffee-home-gradient);
   background-repeat: no-repeat;
   background-size: 100% 100%;
 
@@ -202,12 +203,13 @@ body::-webkit-scrollbar,
 .coffee-gradient-header {
   position: relative;
   z-index: 1;
+  min-height: 192px;
   margin-top: calc(-1 * var(--zaui-safe-area-inset-top, 0px));
   padding-top: calc(var(--zaui-safe-area-inset-top, 0px) + 20px) !important;
   padding-bottom: calc(1.25rem + 28px) !important;
   color: #fff;
   background-color: #fff7ec;
-  background-image: linear-gradient(180deg, #91451f 0%, #b96838 45%, #d99a6b 70%, #f3d8bc 88%, #fff7ec 100%);
+  background-image: var(--coffee-home-gradient);
   background-repeat: no-repeat;
   background-size: 100% 100%;
 }

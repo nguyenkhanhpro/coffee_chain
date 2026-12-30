@@ -1,6 +1,6 @@
 import React from 'react'
 
-export function MerchantPageLoading() {
+export function ProfilePageLoading() {
   return (
     <div className="fixed left-0 right-0 overflow-hidden">
       <div className="h-[200px] bg-[#EBEDEF] overflow-hidden" />

@@ -1,23 +1,21 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect } from 'react'
 import { useNavigate } from 'zmp-ui'
 
 import { MerchantNotFoundError } from '@/constants/errors'
 import { Routes } from '@/constants/routes'
 import { useMerchant, useMerchantEnableOrder } from '@/modules/merchants/use-merchant'
+import './mam-extra.css'
 
 import { useOrdersTab } from '../use-orders-tab'
 import { CartList } from './cart-list'
 import { CartTotal } from './cart-total'
-import { OrdersHeader } from './orders-header'
 import { OrdersList } from './orders-list'
-import { OrdersTabs } from './orders-tabs'
 import { OrdersTotal } from './orders-total'
 
 export function OrdersPage() {
   const navigate = useNavigate()
-  const [tab] = useOrdersTab()
+  const [tab, setTab] = useOrdersTab()
   const { data, isLoading } = useMerchant()
-  const ref = useRef<HTMLDivElement>(null)
   const enableOrder = useMerchantEnableOrder()
 
   useEffect(() => {
@@ -30,25 +28,29 @@ export function OrdersPage() {
   if (!data) throw new MerchantNotFoundError()
 
   return (
-    <div className="coffee-page min-h-screen">
-      <div className="bg-background z-10 fixed top-0 left-0 right-0 border-b border-border" ref={ref}>
-        <OrdersHeader />
-        <OrdersTabs />
+    <div className="mam-orders">
+      <div className="mam-sticky">
+        <header className="mam-top">
+          <b>Đơn hàng</b>
+        </header>
+        <nav className="mam-tabs">
+          <button className={tab === 'cart' ? 'on' : ''} onClick={() => setTab('cart')}>
+            Món đang chọn
+          </button>
+          <button className={tab === 'orders' ? 'on' : ''} onClick={() => setTab('orders')}>
+            Món đã gọi
+          </button>
+        </nav>
       </div>
-      <div style={{ height: 118 }} />
-      {tab === 'cart' && (
+      {tab === 'cart' ? (
         <>
           <CartList />
           <CartTotal />
         </>
-      )}
-      {tab === 'orders' && (
+      ) : (
         <>
-          <div className="mt-2" />
           <OrdersList />
-          <div className="mt-4" />
           <OrdersTotal />
-          <div className="mt-4" />
         </>
       )}
     </div>

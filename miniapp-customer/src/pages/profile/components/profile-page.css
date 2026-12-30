@@ -1,0 +1,19 @@
+.mam-profile { --brown: linear-gradient(135deg, #a5592a, #6b2d0e 55%, #2c1004); --icon-accent: #f8b850; --icon-bg: #6b2d0e; padding-bottom: 24px; }
+.mam-profile button { border: 0; font-family: inherit; color: inherit; }
+.mam-top img { width: 36px; height: 36px; border-radius: 50%; background: #fff; }
+.mam-hero { display: flex; flex-direction: column; margin: 8px 14px 0; padding: 16px; border-radius: 18px; color: #fff; font-size: 13px;
+  background: linear-gradient(135deg, #a5592a, #7a3814 55%, #52200a); box-shadow: 0 8px 18px rgba(82,32,10,.3); }
+.mam-hero strong { font-size: 22px; color: #f8b850; }
+.mam-progress { height: 8px; margin-top: 10px; border-radius: 4px; background: rgba(255,255,255,.25); overflow: hidden; }
+.mam-progress div { height: 100%; background: #f8b850; }
+.mam-quick { display: flex; justify-content: space-around; padding: 14px 8px; }
+.mam-profile .mam-quick button { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; font-size: 12px; }
+.mam-badge { display: flex; flex: none; align-items: center; justify-content: center; width: 50px; height: 50px; box-sizing: border-box;
+  border-radius: 50%; border: 3px solid #f8b850; background: var(--brown); color: #fde8c4; }
+.mam-badge svg { width: 26px; height: 26px; }
+.mam-profile .mam-row { display: flex; align-items: center; gap: 12px; width: calc(100% - 28px); margin: 0 14px 10px; padding: 10px 14px; text-align: left;
+  border: 1px solid #f3e3c3; border-radius: 18px; background: linear-gradient(135deg, #fff 45%, #fff1d6); box-shadow: 0 6px 16px rgba(82,32,10,.13); }
+.mam-row span { flex: 1; display: flex; flex-direction: column; }
+.mam-row small { font-size: 13px; color: #6b625a; }
+.mam-row em { font-style: normal; font-weight: 600; color: #52200a; }
+.mam-profile h2 { margin: 4px 14px 10px; font-size: 17px; font-weight: 600; }

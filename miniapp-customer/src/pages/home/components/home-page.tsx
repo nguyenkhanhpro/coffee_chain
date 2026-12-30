@@ -1,24 +1,28 @@
 import React, { useEffect, useState } from 'react'
+import { useNavigate } from 'zmp-ui'
 
 import { MerchantNotFoundError } from '@/constants/errors'
+import { Routes } from '@/constants/routes'
 import { BrandIconProps, OrderIcon, RankIcon, VoucherIcon, WalletIcon } from '@/components/icons/brand-icons'
 import { CartFloatingCounter } from '@/modules/orders/components/cart-floating-counter'
 import { ProductItem } from '@/modules/products/components'
 import { useMenu } from '@/modules/products/use-menu'
 import logo from '@/static/images/customer.png'
 
-import { useMerchant } from '../use-merchant'
-import { MerchantMenuPageLoading } from './merchant-menu-page-loading'
-import './mam-home.css'
+import { useMerchant } from '@/modules/merchants/use-merchant'
+import { BranchPicker } from './branch-sheet'
+import { HomePageLoading } from './home-page-loading'
+import './home-page.scss'
 
-const ACTIONS: [string, (p: BrandIconProps) => JSX.Element][] = [
-  ['Voucher', VoucherIcon],
-  ['Đổi điểm', RankIcon],
-  ['Ví', WalletIcon],
-  ['Đơn hàng', OrderIcon],
+const ACTIONS: [string, (p: BrandIconProps) => JSX.Element, string][] = [
+  ['Voucher', VoucherIcon, '/vouchers'],
+  ['Đổi điểm', RankIcon, '/vouchers?tab=redeem'],
+  ['Ví', WalletIcon, '/wallet'],
+  ['Đơn hàng', OrderIcon, Routes.merchant.orders()],
 ]
 
-export function MerchantMenuPage() {
+export function HomePage() {
+  const navigate = useNavigate()
   const { data: merchant, isLoading: merchantLoading } = useMerchant()
   const { data: menu, isLoading: menuLoading } = useMenu()
   const [active, setActive] = useState<number>()
@@ -51,7 +55,7 @@ export function MerchantMenuPage() {
     }
   }, [active])
 
-  if (merchantLoading || menuLoading) return <MerchantMenuPageLoading />
+  if (merchantLoading || menuLoading) return <HomePageLoading />
   if (!merchant || !menu) throw new MerchantNotFoundError()
 
   // Tạm lấy 2 món đầu, sau này thay bằng API gợi ý (B14)
@@ -65,14 +69,11 @@ export function MerchantMenuPage() {
         <b>Mầm cà phê</b>
       </header>
 
-      <button className="mam-branch">
-        <b>Chi nhánh Tây Hồ</b>
-        <span>Cách 0,8 km, đang mở cửa. Đổi chi nhánh</span>
-      </button>
+      <BranchPicker />
 
       <div className="mam-actions">
-        {ACTIONS.map(([label, Icon]) => (
-          <button key={label}>
+        {ACTIONS.map(([label, Icon, to]) => (
+          <button key={label} onClick={() => navigate(to)}>
             <i>
               <Icon />
             </i>
