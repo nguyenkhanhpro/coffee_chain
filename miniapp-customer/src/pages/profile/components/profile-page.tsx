@@ -4,7 +4,7 @@ import { useNavigate } from 'zmp-ui'
 import { BrandIconProps, OrderIcon, RankIcon, StoreIcon, VoucherIcon, WalletIcon } from '@/components/icons/brand-icons'
 import { Routes } from '@/constants/routes'
 import logo from '@/static/images/customer.png'
-import '@/modules/orders/components/mam-extra.css'
+import '@/css/mam-extra.css'
 import './profile-page.css'
 
 type Icon = (p: BrandIconProps) => JSX.Element

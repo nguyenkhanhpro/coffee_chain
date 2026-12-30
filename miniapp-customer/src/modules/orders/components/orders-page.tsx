@@ -4,7 +4,7 @@ import { useNavigate } from 'zmp-ui'
 import { MerchantNotFoundError } from '@/constants/errors'
 import { Routes } from '@/constants/routes'
 import { useMerchant, useMerchantEnableOrder } from '@/modules/merchants/use-merchant'
-import './mam-extra.css'
+import '@/css/mam-extra.css'
 
 import { useOrdersTab } from '../use-orders-tab'
 import { CartList } from './cart-list'

@@ -28,12 +28,18 @@ html, body {
   user-select: none;
   --inset-top: var(--zaui-safe-area-inset-top, 0px);
   --inset-bottom: var(--zaui-safe-area-inset-bottom, 0px);
-  color: var(--color-text)
+  color: var(--color-text);
+  overscroll-behavior-y: none;
 }
 
 html, body, #app, .zaui-page {
   scrollbar-width: none;
   -ms-overflow-style: none;
+  overscroll-behavior-y: none;
+}
+
+#app {
+  overscroll-behavior: none;
 }
 
 html::-webkit-scrollbar,
@@ -127,10 +133,20 @@ body::-webkit-scrollbar,
 
 .zaui-btn-primary {
   background-color: var(--color-primary);
+  color: #fff;
   
   &:active, &:focus-visible {
     background-color: var(--color-primary-pressed);
   }
+}
+
+button {
+  color: var(--color-text);
+}
+
+.zaui-btn-primary,
+.zaui-btn-primary * {
+  color: #fff;
 }
 
 .zaui-snackbar-bottom {
